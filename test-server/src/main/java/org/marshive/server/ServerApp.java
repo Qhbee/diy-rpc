@@ -1,10 +1,10 @@
-package org.marshive;
+package org.marshive.server;
 
 /**
  * Hello world!
  *
  */
-public class App
+public class ServerApp
 {
     public static void main( String[] args )
     {

@@ -1,4 +1,4 @@
-package org.marshive;
+package org.marshive.api;
 
 /**
  * Hello world!
