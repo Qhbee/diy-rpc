@@ -9,4 +9,11 @@
 
     <artifactId>test-client</artifactId>
     <packaging>jar</packaging>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.marshive</groupId>
+            <artifactId>test-api</artifactId>
+        </dependency>
+    </dependencies>
 </project>
