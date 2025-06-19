@@ -26,6 +26,7 @@ public class SocketRpcClient implements RpcClient {
     @Override
     public RpcResp<?> callRpc(RpcReq req) {
         try (Socket socket = new Socket(host, port)) {
+            log.info("socket连接成功，开始rpc");
             ObjectOutputStream outputStream = new ObjectOutputStream(socket.getOutputStream());
             outputStream.writeObject(req);
             outputStream.flush();

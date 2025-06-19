@@ -42,6 +42,11 @@ public class SocketRpcServer implements RpcServer {
             Socket socket;
             // 阻塞等待接收请求
             while ((socket = serverSocket.accept()) != null) {
+                // 获取客户端的IP地址和端口号
+                String clientIpAddress = socket.getInetAddress().getHostAddress();
+                int clientPort = socket.getPort();
+                log.info("接收到请求, 客户端IP: {}, 端口: {}", clientIpAddress, clientPort);
+
                 ObjectInputStream inputStream = new ObjectInputStream(socket.getInputStream());
                 RpcReq rpcReq = (RpcReq) inputStream.readObject();
                 System.out.println(rpcReq);
