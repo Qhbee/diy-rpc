@@ -3,7 +3,7 @@ package org.marshive.server;
 import org.marshive.rpc.config.RpcServiceConfig;
 import org.marshive.rpc.transmission.RpcServer;
 import org.marshive.rpc.transmission.socket.SocketRpcServer;
-import org.marshive.server.service.UserServiceImpl;
+import org.marshive.server.service.*;
 
 /**
  * @author Qhbee
@@ -20,6 +20,12 @@ public class ServerApp {
             // 向注册中心发布自己可以提供的RPC服务
             RpcServiceConfig config = new RpcServiceConfig(new UserServiceImpl());
             rpcServer.publishService(config);
+            rpcServer.publishService(new RpcServiceConfig(new VipUserServiceImpl1(), "vip", "1.0.0"));
+            rpcServer.publishService(new RpcServiceConfig(new VipUserServiceImpl2(), "vip", "2.0.0"));
+            rpcServer.publishService(new RpcServiceConfig(new AdminUserServiceImpl1(), "admin", "1.0.0"));
+            rpcServer.publishService(new RpcServiceConfig(new AdminUserServiceImpl2(), "admin", "2.0.0"));
+            // 新增发布 ItemServiceImpl 服务
+            rpcServer.publishService(new RpcServiceConfig(new ItemServiceImpl()));
             // 启动RPC服务器
             rpcServer.start();
         }, "RPC-Server-Thread");

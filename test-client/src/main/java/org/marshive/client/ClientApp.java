@@ -1,41 +1,267 @@
 package org.marshive.client;
 
+import cn.hutool.core.util.StrUtil;
+import org.marshive.api.Item;
+import org.marshive.api.ItemService;
 import org.marshive.api.User;
 import org.marshive.api.UserService;
-import org.marshive.client.proxy.UserServiceProxy;
+import org.marshive.client.proxy.*;
 import org.marshive.rpc.transmission.RpcClient;
 import org.marshive.rpc.transmission.socket.SocketRpcClient;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 /**
  * @author Qhbee
  */
 public class ClientApp {
+    private static final Scanner SCANNER = new Scanner(System.in);
+    private static boolean running = true;
+    private static RpcClient rpcClient;
+
     public static void main(String[] args) {
         System.out.println("客户端启动");
-
-        Scanner scanner = new Scanner(System.in);
         // 服务端地址
-        RpcClient rpcClient = new SocketRpcClient("127.0.0.1", 8888);
-        UserService userService = new UserServiceProxy(rpcClient);
-
-        long id = 0L;
-        do {
-            System.out.println("请输入id（1~4之间整数），输入-1退出");
-            try {
-                id = scanner.nextLong();
-            } catch (Exception e) {
-                // 清除错误输入
-                scanner.next();
-            }
-            if (1 <= id && id <= 4) {
-                User user = userService.getUser(id);
-                System.out.println(user);
-            } else {
-                System.out.println("输入无效！");
-            }
-        } while (id != -1L);
+        rpcClient = new SocketRpcClient("127.0.0.1", 8888);
+        while (running) {
+            mainMenu();
+        }
         System.out.println("客户端关闭");
+    }
+
+    private static void mainMenu() {
+        System.out.println("\n主菜单: 1-UserService 2-ItemService 0-返回 -1-退出");
+        int serviceType = nextInt();
+        switch (serviceType) {
+            case 1:
+                userMenu();
+                break;
+            case 2:
+                itemMenu();
+                break;
+            case 0:
+                // 返回上一级（主菜单无上一级）
+                break;
+            case -1:
+                running = false;
+                break;
+            default:
+                System.out.println("无效选择");
+        }
+    }
+
+    private static void userMenu() {
+        while (true) {
+            System.out.println("\n用户服务: 1-普通 2-vip1 3-vip2 4-admin1 5-admin2 0-返回 -1-退出");
+            int userType = nextInt();
+            if (userType == 0) { return; }
+            if (userType == -1) { running = false; return; }
+            UserService userService;
+            switch (userType) {
+                case 1:
+                    userService = new UserServiceProxy(rpcClient);
+                    break;
+                case 2:
+                    userService = new VipUserServiceProxy1(rpcClient);
+                    break;
+                case 3:
+                    userService = new VipUserServiceProxy2(rpcClient);
+                    break;
+                case 4:
+                    userService = new AdminUserServiceProxy1(rpcClient);
+                    break;
+                case 5:
+                    userService = new AdminUserServiceProxy2(rpcClient);
+                    break;
+                default:
+                    System.out.println("无效选择");
+                    continue;
+            }
+            while (true) {
+                System.out.println("请输入用户id（1~4），0返回，-1退出");
+                long id = nextLong();
+                if (id == 0) { break; }
+                if (id == -1) { running = false; return; }
+                if (1 <= id && id <= 4) {
+                    User user = userService.getUser(id);
+                    System.out.println(user);
+                } else {
+                    System.out.println("输入无效！");
+                }
+            }
+        }
+    }
+
+    private static void itemMenu() {
+        ItemService itemService = new ItemServiceProxy(rpcClient);
+        while (true) {
+            System.out.println("\n商品服务: 1-查单个 2-查多个 3-按名称查 4-条件查 5-新增 6-修改 7-删除 0-返回 -1-退出");
+            int op = nextInt();
+            if (op == 0) { return; }
+            if (op == -1) { running = false; return; }
+            switch (op) {
+                case 1:
+                    handleGetItem(itemService);
+                    break;
+                case 2:
+                    handleGetItemsByIds(itemService);
+                    break;
+                case 3:
+                    handleGetByName(itemService);
+                    break;
+                case 4:
+                    handleQueryItems(itemService);
+                    break;
+                case 5:
+                    handleAddItem(itemService);
+                    break;
+                case 6:
+                    handleUpdateItem(itemService);
+                    break;
+                case 7:
+                    handleDeleteItem(itemService);
+                    break;
+                default:
+                    System.out.println("无效操作");
+            }
+        }
+    }
+
+    private static void handleGetItem(ItemService itemService) {
+        System.out.println("请输入商品id，0返回，-1退出:");
+        long id = nextLong();
+        if (id == 0) { return; }
+        if (id == -1) { running = false; return; }
+        Item item = itemService.getItem(id);
+        System.out.println(item);
+    }
+
+    private static void handleGetItemsByIds(ItemService itemService) {
+        System.out.println("请输入商品id列表（英文逗号分隔），0返回，-1退出:");
+        SCANNER.nextLine();
+        String getLine = SCANNER.nextLine();
+        if ("0".equals(getLine.trim())) { return; }
+        if ("-1".equals(getLine.trim())) { running = false; return; }
+        String[] parts = getLine.split(StrUtil.COMMA);
+        List<Long> ids = new ArrayList<>();
+        for (String part : parts) {
+            try { ids.add(Long.parseLong(part.trim())); } catch (Exception ignored) {}
+        }
+        List<Item> items = itemService.getItemsByIds(ids);
+        System.out.println(items);
+    }
+
+    private static void handleGetByName(ItemService itemService) {
+        System.out.println("请输入商品名称关键词，0返回，-1退出:");
+        SCANNER.nextLine();
+        String name = SCANNER.nextLine();
+        if ("0".equals(name.trim())) { return; }
+        if ("-1".equals(name.trim())) { running = false; return; }
+        System.out.println(itemService.getByName(name));
+    }
+
+    private static void handleQueryItems(ItemService itemService) {
+        System.out.println("请输入分类(可为空)，0返回，-1退出:");
+        SCANNER.nextLine();
+        String category = SCANNER.nextLine();
+        if ("0".equals(category.trim())) { return; }
+        if ("-1".equals(category.trim())) { running = false; return; }
+        System.out.println("请输入最小价格(可为空):");
+        String minStr = SCANNER.nextLine();
+        if ("0".equals(minStr.trim())) { return; }
+        if ("-1".equals(minStr.trim())) { running = false; return; }
+        System.out.println("请输入最大价格(可为空):");
+        String maxStr = SCANNER.nextLine();
+        if ("0".equals(maxStr.trim())) { return; }
+        if ("-1".equals(maxStr.trim())) { running = false; return; }
+        Double min = minStr.isEmpty() ? null : Double.parseDouble(minStr);
+        Double max = maxStr.isEmpty() ? null : Double.parseDouble(maxStr);
+        List<Item> result = itemService.queryItems(category.isEmpty() ? null : category, min, max);
+        System.out.println(result);
+    }
+
+    private static void handleAddItem(ItemService itemService) {
+        System.out.println("请输入商品信息(id,name,price,category,stock) 用英文逗号分隔，0返回，-1退出:");
+        SCANNER.nextLine();
+        String addLine = SCANNER.nextLine();
+        if ("0".equals(addLine.trim())) { return; }
+        if ("-1".equals(addLine.trim())) { running = false; return; }
+        String[] addParts = addLine.split(StrUtil.COMMA);
+        if (addParts.length == 5) {
+            try {
+                Item addItem = Item.builder()
+                        .id(Long.parseLong(addParts[0].trim()))
+                        .name(addParts[1].trim())
+                        .price(Double.parseDouble(addParts[2].trim()))
+                        .category(addParts[3].trim())
+                        .stock(Integer.parseInt(addParts[4].trim()))
+                        .build();
+                boolean addRes = itemService.addItem(addItem);
+                System.out.println("新增结果: " + addRes);
+            } catch (Exception e) {
+                System.out.println("输入格式有误");
+            }
+        } else {
+            System.out.println("输入格式有误");
+        }
+    }
+
+    private static void handleUpdateItem(ItemService itemService) {
+        System.out.println("请输入要修改的商品信息(id,name,price,category,stock) 用英文逗号分隔，0返回，-1退出:");
+        SCANNER.nextLine();
+        String updateLine = SCANNER.nextLine();
+        if ("0".equals(updateLine.trim())) { return; }
+        if ("-1".equals(updateLine.trim())) { running = false; return; }
+        String[] updParts = updateLine.split(StrUtil.COMMA);
+        if (updParts.length == 5) {
+            try {
+                Item updItem = Item.builder()
+                        .id(Long.parseLong(updParts[0].trim()))
+                        .name(updParts[1].trim())
+                        .price(Double.parseDouble(updParts[2].trim()))
+                        .category(updParts[3].trim())
+                        .stock(Integer.parseInt(updParts[4].trim()))
+                        .build();
+                boolean updRes = itemService.updateItem(updItem);
+                System.out.println("修改结果: " + updRes);
+            } catch (Exception e) {
+                System.out.println("输入格式有误");
+            }
+        } else {
+            System.out.println("输入格式有误");
+        }
+    }
+
+    private static void handleDeleteItem(ItemService itemService) {
+        System.out.println("请输入要删除的商品id，0返回，-1退出:");
+        long delId = nextLong();
+        if (delId == 0) { return; }
+        if (delId == -1) { running = false; return; }
+        boolean delRes = itemService.deleteItem(delId);
+        System.out.println("删除结果: " + delRes);
+    }
+
+    private static int nextInt() {
+        while (true) {
+            try {
+                return SCANNER.nextInt();
+            } catch (Exception e) {
+                SCANNER.nextLine();
+                System.out.println("请输入数字");
+            }
+        }
+    }
+
+    private static long nextLong() {
+        while (true) {
+            try {
+                return SCANNER.nextLong();
+            } catch (Exception e) {
+                SCANNER.nextLine();
+                System.out.println("请输入数字");
+            }
+        }
     }
 }
