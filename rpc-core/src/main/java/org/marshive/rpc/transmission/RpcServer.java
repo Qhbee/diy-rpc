@@ -1,5 +1,7 @@
 package org.marshive.rpc.transmission;
 
+import org.marshive.rpc.config.RpcServiceConfig;
+
 /**
  * @author Qhbee
  **/
@@ -10,4 +12,9 @@ public interface RpcServer {
      * receiveRequestAndSendResponse
      */
     void start();
+
+    /**
+     * 向 RPC 服务中的注册中心 ServiceProvider 发布服务
+     */
+    void publishService(RpcServiceConfig config);
 }

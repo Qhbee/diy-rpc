@@ -12,9 +12,9 @@ import java.io.Serializable;
  * @author Qhbee
  **/
 @Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class RpcResp<T> implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -24,7 +24,7 @@ public class RpcResp<T> implements Serializable {
     private T data;
 
     private static <T> RpcResp<T> respWithoutData(String reqId, RpcRespStatus status) {
-        RpcResp<T> resp = new RpcResp<T>();
+        RpcResp<T> resp = new RpcResp<>();
         resp.setReqId(reqId);
         resp.setCode(status.getCode());
         resp.setMsg(status.getMsg());
