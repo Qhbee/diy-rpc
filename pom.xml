@@ -49,6 +49,11 @@
     <dependencies>
       <dependency>
         <groupId>org.marshive</groupId>
+        <artifactId>rpc-core</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.marshive</groupId>
         <artifactId>test-api</artifactId>
         <version>${project.version}</version>
       </dependency>
