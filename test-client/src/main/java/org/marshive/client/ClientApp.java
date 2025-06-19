@@ -7,7 +7,7 @@ import org.marshive.api.User;
 import org.marshive.api.UserService;
 import org.marshive.client.proxy.*;
 import org.marshive.rpc.transmission.RpcClient;
-import org.marshive.rpc.transmission.socket.SocketRpcClient;
+import org.marshive.rpc.transmission.socket.client.SocketRpcClient;
 
 import java.util.ArrayList;
 import java.util.List;

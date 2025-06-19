@@ -3,7 +3,7 @@ package org.marshive.client;
 import org.marshive.rpc.dto.RpcReq;
 import org.marshive.rpc.dto.RpcResp;
 import org.marshive.rpc.transmission.RpcClient;
-import org.marshive.rpc.transmission.socket.SocketRpcClient;
+import org.marshive.rpc.transmission.socket.client.SocketRpcClient;
 
 /**
  * Unit test for ClientApp.

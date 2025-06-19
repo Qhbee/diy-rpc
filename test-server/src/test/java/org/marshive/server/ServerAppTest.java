@@ -1,6 +1,6 @@
 package org.marshive.server;
 
-import org.marshive.rpc.transmission.socket.SocketRpcServer;
+import org.marshive.rpc.transmission.socket.server.SocketRpcServer;
 import org.marshive.rpc.transmission.RpcServer;
 
 /**

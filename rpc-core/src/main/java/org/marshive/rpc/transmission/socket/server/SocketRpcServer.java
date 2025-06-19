@@ -1,4 +1,4 @@
-package org.marshive.rpc.transmission.socket;
+package org.marshive.rpc.transmission.socket.server;
 
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.config.RpcServiceConfig;
