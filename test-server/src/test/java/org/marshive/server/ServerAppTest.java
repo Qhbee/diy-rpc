@@ -1,38 +1,19 @@
 package org.marshive.server;
 
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.marshive.rpc.transmission.socket.SocketRpcServer;
+import org.marshive.rpc.transmission.RpcServer;
 
 /**
- * Unit test for simple App.
+ * Unit test for ServerApp.
  */
-public class ServerAppTest
-    extends TestCase
-{
-    /**
-     * Create the test case
-     *
-     * @param testName name of the test case
-     */
-    public ServerAppTest(String testName )
-    {
-        super( testName );
+public class ServerAppTest {
+
+    public static void main(String[] args) {
+        testSocketRpcServer();
     }
 
-    /**
-     * @return the suite of tests being tested
-     */
-    public static Test suite()
-    {
-        return new TestSuite( ServerAppTest.class );
-    }
-
-    /**
-     * Rigourous Test :-)
-     */
-    public void testApp()
-    {
-        assertTrue( true );
+    public static void testSocketRpcServer() {
+        RpcServer rpcServer = new SocketRpcServer(8888);
+        rpcServer.start();
     }
 }

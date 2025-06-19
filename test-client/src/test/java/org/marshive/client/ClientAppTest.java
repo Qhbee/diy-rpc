@@ -1,38 +1,30 @@
 package org.marshive.client;
 
-import junit.framework.Test;
-import junit.framework.TestCase;
-import junit.framework.TestSuite;
+import org.marshive.rpc.dto.RpcReq;
+import org.marshive.rpc.dto.RpcResp;
+import org.marshive.rpc.transmission.RpcClient;
+import org.marshive.rpc.transmission.socket.SocketRpcClient;
 
 /**
- * Unit test for simple App.
+ * Unit test for ClientApp.
  */
-public class ClientAppTest
-    extends TestCase
-{
-    /**
-     * Create the test case
-     *
-     * @param testName name of the test case
-     */
-    public ClientAppTest(String testName )
-    {
-        super( testName );
+public class ClientAppTest {
+
+    public static void main(String[] args) {
+        testSocketRpcClient();
     }
 
-    /**
-     * @return the suite of tests being tested
-     */
-    public static Test suite()
-    {
-        return new TestSuite( ClientAppTest.class );
-    }
+    public static void testSocketRpcClient() {
+        RpcClient rpcClient = new SocketRpcClient("127.0.0.1", 8888);
+        RpcReq rpcReq = RpcReq.builder()
+                .reqId("2333")
+                .interfaceName("org.marshive.api.TestService")
+                .methodName("testSocketRpc")
+                .params(new Object[]{1L, "Hello"})
+                .paramTypes(new Class[]{Long.class, String.class})
+                .build();
 
-    /**
-     * Rigourous Test :-)
-     */
-    public void testApp()
-    {
-        assertTrue( true );
+        RpcResp<?> rpcResp = rpcClient.callRpc(rpcReq);
+        System.out.println(rpcResp.getData());
     }
 }
