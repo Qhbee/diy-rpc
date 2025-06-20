@@ -9,4 +9,13 @@
 
     <artifactId>rpc-core</artifactId>
     <packaging>jar</packaging>
+
+    <dependencies>
+        <!-- Netflix公司开源的一套Zookeeper客户端框架 -->
+        <dependency>
+            <groupId>org.apache.curator</groupId>
+            <artifactId>curator-recipes</artifactId>
+            <version>4.2.0</version>
+        </dependency>
+    </dependencies>
 </project>
