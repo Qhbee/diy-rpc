@@ -1,0 +1,116 @@
+package org.marshive.rpc.proxy;
+
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.StrUtil;
+import org.marshive.rpc.dto.RpcReq;
+import org.marshive.rpc.dto.RpcResp;
+import org.marshive.rpc.enums.RpcRespStatus;
+import org.marshive.rpc.exception.RpcException;
+import org.marshive.rpc.transmission.RpcClient;
+
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.Objects;
+
+/**
+ * 服务代理，只在客户端使用。
+ * 使用 JDK 动态代理 （被代理类必须实现接口, 动态生成被代理类接口的实现类），因为都是基于服务接口的代理，不用 CGLib 动态代理
+ * 每一个动态代理类的调用处理程序都必须实现InvocationHandler接口，并且每个代理类的实例都关联到了实现该接口的动态代理类调用处理程序中。
+ * 当我们通过动态代理对象调用一个方法时候，这个方法的调用就会被转发到实现InvocationHandler接口类的invoke方法来调用
+ *
+ * @author Qhbee
+ */
+public class ServiceProxy<IF> implements InvocationHandler {
+    private final RpcClient rpcClient;
+    private final Class<IF> serviceInterface;
+    private final String serviceGroup;
+    private final String serviceVersion;
+
+    public ServiceProxy(RpcClient rpcClient, Class<IF> serviceInterface) {
+        this(rpcClient, serviceInterface, null, null);
+    }
+
+    public ServiceProxy(RpcClient rpcClient, Class<IF> serviceInterface, String serviceGroup, String serviceVersion) {
+        this.rpcClient = rpcClient;
+        this.serviceInterface = serviceInterface;
+        this.serviceGroup = StrUtil.isBlank(serviceVersion) ? StrUtil.EMPTY : serviceGroup;
+        this.serviceVersion = StrUtil.isBlank(serviceVersion) ? StrUtil.EMPTY : serviceVersion;
+    }
+
+    public IF createProxy() {
+        return createProxy(serviceInterface);
+    }
+
+    /**
+     * 创建代理对象
+     *
+     * @param clazz 接口类
+     * @param <I>   接口类型
+     * @return 代理对象
+     */
+    @SuppressWarnings("unchecked")
+    private <I> I createProxy(Class<I> clazz) {
+        // Proxy 类提供了很多方法来创建一个代理对象，最常用的是newProxyInstance方法。
+        return (I) Proxy.newProxyInstance(
+                // loader：一个classloader对象，定义了由哪个classloader对象对生成的代理类进行加载。
+                clazz.getClassLoader(),
+                // interfaces：一个interface对象数组，声明了代理类实现了这些接口，代理对象就可以调用接口中声明的所有方法。
+                new Class[]{clazz},
+                // h：一个InvocationHandler对象，是当动态代理对象调用方法的时候会关联的InvocationHandler对象，最终由其调用。
+                this
+        );
+    }
+
+    /**
+     * 处理动态代理对象的方法调用，
+     * 当你调用 proxy.method(args) 时，JVM 会拦截这个调用，并将控制权转发到 ServiceProxy 中的 invoke 方法。
+     *
+     * @param proxy 当前被调用的代理对象（代理类代理的真实代理对象）
+     * @param method 要调用某个对象真实的方法的Method对象，包含了方法的元数据（如方法名、参数类型等）。
+     * @param args 指代理对象方法传递的具体参数
+     * @return 从代理实例的方法调用中返回的值。
+     * 如果接口方法声明的返回类型为基本类型，则此方法返回的值必须是相应基本包装类的实例；否则，它必须是可分配给声明返回类型的类型。
+     * 如果此方法返回的值为 null 而接口方法的返回类型为基本类型，则在代理实例上调用该方法时将抛出 NullPointerException。
+     * 如果此方法返回的值与上述接口方法声明的返回类型不兼容，则在代理实例上调用该方法时将抛出 ClassCastException。
+     * @throws Throwable 从代理实例的方法调用中抛出的异常，可能会抛出任何类型的异常。
+     * 目前不会抛出未检查的异常，其实可以删除 throws Throwable
+     * 该异常的类型必须能够赋值给接口方法的 throws 子句中声明的任何异常类型，
+     * 或者能够赋值给未检查的异常类型 java.lang.RuntimeException 或 java.lang.Error。
+     * 如果此方法抛出的已检查异常不能赋值给接口方法的 throws 子句中声明的任何异常类型，
+     * 则在代理实例的方法调用中将抛出一个包含此方法抛出的异常的 UndeclaredThrowableException。
+     */
+    @Override
+    @SuppressWarnings("RedundantThrows")
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        RpcReq rpcReq = RpcReq.builder()
+            .reqId(IdUtil.fastSimpleUUID())
+            .interfaceName(method.getDeclaringClass().getCanonicalName())
+            .methodName(method.getName())
+            .params(args)
+            .paramTypes(method.getParameterTypes())
+            .group(serviceGroup)
+            .version(serviceVersion)
+            .build();
+
+        RpcResp<?> rpcResp = rpcClient.callRpc(rpcReq);
+
+        check(rpcReq, rpcResp);
+
+        return rpcResp.getData();
+    }
+
+    private void check(RpcReq rpcReq, RpcResp<?> rpcResp) {
+        if (Objects.isNull(rpcResp)) {
+            throw new RpcException("rpcResp为空");
+        }
+
+        if (!Objects.equals(rpcReq.getReqId(), rpcResp.getReqId())) {
+            throw new RpcException("请求和响应的id不一致");
+        }
+
+        if (RpcRespStatus.isFailed(rpcResp.getCode())) {
+            throw new RpcException("响应值为失败: " + rpcResp.getMsg());
+        }
+    }
+}
