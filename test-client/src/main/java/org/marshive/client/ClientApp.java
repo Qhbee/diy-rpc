@@ -5,7 +5,7 @@ import org.marshive.api.Item;
 import org.marshive.api.ItemService;
 import org.marshive.api.User;
 import org.marshive.api.UserService;
-import org.marshive.client.proxy.*;
+import org.marshive.client.util.ProxyUtil;
 import org.marshive.rpc.transmission.RpcClient;
 import org.marshive.rpc.transmission.socket.client.SocketRpcClient;
 
@@ -61,19 +61,19 @@ public class ClientApp {
             UserService userService;
             switch (userType) {
                 case 1:
-                    userService = new UserServiceProxy(rpcClient);
+                    userService = ProxyUtil.getProxy(UserService.class);
                     break;
                 case 2:
-                    userService = new VipUserServiceProxy1(rpcClient);
+                    userService = ProxyUtil.getProxy(UserService.class, "vip", "1.0.0");
                     break;
                 case 3:
-                    userService = new VipUserServiceProxy2(rpcClient);
+                    userService = ProxyUtil.getProxy(UserService.class, "vip", "2.0.0");
                     break;
                 case 4:
-                    userService = new AdminUserServiceProxy1(rpcClient);
+                    userService = ProxyUtil.getProxy(UserService.class, "admin", "1.0.0");
                     break;
                 case 5:
-                    userService = new AdminUserServiceProxy2(rpcClient);
+                    userService = ProxyUtil.getProxy(UserService.class, "admin", "2.0.0");
                     break;
                 default:
                     System.out.println("无效选择");
@@ -95,7 +95,7 @@ public class ClientApp {
     }
 
     private static void itemMenu() {
-        ItemService itemService = new ItemServiceProxy(rpcClient);
+        ItemService itemService = ProxyUtil.getProxy(ItemService.class);
         while (true) {
             System.out.println("\n商品服务: 1-查单个 2-查多个 3-按名称查 4-条件查 5-新增 6-修改 7-删除 0-返回 -1-退出");
             int op = nextInt();
@@ -176,9 +176,9 @@ public class ClientApp {
         String maxStr = SCANNER.nextLine();
         if ("0".equals(maxStr.trim())) { return; }
         if ("-1".equals(maxStr.trim())) { running = false; return; }
-        Double min = minStr.isEmpty() ? null : Double.parseDouble(minStr);
-        Double max = maxStr.isEmpty() ? null : Double.parseDouble(maxStr);
-        List<Item> result = itemService.queryItems(category.isEmpty() ? null : category, min, max);
+        Double min = StrUtil.isBlank(minStr) ? null : Double.parseDouble(minStr);
+        Double max = StrUtil.isBlank(maxStr) ? null : Double.parseDouble(maxStr);
+        List<Item> result = itemService.queryItems(StrUtil.isBlank(category) ? null : category, min, max);
         System.out.println(result);
     }
 
