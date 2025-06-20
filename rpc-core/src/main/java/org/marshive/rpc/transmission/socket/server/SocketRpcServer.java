@@ -45,7 +45,8 @@ public class SocketRpcServer implements RpcServer {
             Socket socket;
             // 阻塞等待接收请求
             while ((socket = serverSocket.accept()) != null) {
-                executor.submit(new SocketRpcTask(socket, rpcHandler));
+                // execute 相比 submit，可以直接抛出异常
+                executor.execute(new SocketRpcTask(socket, rpcHandler));
             }
         } catch (Exception e) {
             log.error("rpc服务端异常", e);
