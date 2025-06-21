@@ -6,8 +6,6 @@ import org.marshive.api.ItemService;
 import org.marshive.api.User;
 import org.marshive.api.UserService;
 import org.marshive.client.util.ProxyUtil;
-import org.marshive.rpc.transmission.RpcClient;
-import org.marshive.rpc.transmission.socket.client.SocketRpcClient;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,12 +17,9 @@ import java.util.Scanner;
 public class ClientApp {
     private static final Scanner SCANNER = new Scanner(System.in);
     private static boolean running = true;
-    private static RpcClient rpcClient;
 
     public static void main(String[] args) {
         System.out.println("客户端启动");
-        // rpc 客户端自动去找服务端地址
-        rpcClient = new SocketRpcClient();
         while (running) {
             mainMenu();
         }
