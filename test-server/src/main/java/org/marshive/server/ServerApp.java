@@ -16,7 +16,7 @@ public class ServerApp {
         // 在单独的线程中启动RPC服务
         Thread rpcServerThread = new Thread(() -> {
             // 创建RPC服务器
-            RpcServer rpcServer = new SocketRpcServer(8888);
+            RpcServer rpcServer = new SocketRpcServer();
             // 向注册中心发布自己可以提供的RPC服务
             RpcServiceConfig config = new RpcServiceConfig(new UserServiceImpl());
             rpcServer.publishService(config);
