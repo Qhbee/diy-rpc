@@ -10,8 +10,10 @@ import org.apache.curator.retry.ExponentialBackoffRetry;
 import org.apache.zookeeper.CreateMode;
 import org.marshive.rpc.constant.RpcConstant;
 
+import java.util.List;
+
 /**
- * ZooKeeper客户端，RPC 服务端要用它和 ZooKeeper 通信
+ * ZooKeeper客户端，RPC 服务端和客户端都要用它和 ZooKeeper 通信
  *
  * @author Qhbee
  */
@@ -58,5 +60,14 @@ public class ZkClient {
             .creatingParentsIfNeeded()
             .withMode(CreateMode.PERSISTENT)
             .forPath(path);
+    }
+
+    @SneakyThrows
+    public List<String> getChildrenNode(String path) {
+        if (StrUtil.isBlank(path)) {
+            throw new IllegalArgumentException("path为空");
+        }
+
+        return client.getChildren().forPath(path);
     }
 }
