@@ -2,9 +2,10 @@ package org.marshive.rpc.transmission.socket.server;
 
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.config.RpcServiceConfig;
+import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.handler.RpcHandler;
 import org.marshive.rpc.provider.ServiceProvider;
-import org.marshive.rpc.provider.impl.SimpleServiceProvider;
+import org.marshive.rpc.provider.impl.ZkServiceProvider;
 import org.marshive.rpc.transmission.RpcServer;
 import org.marshive.rpc.util.ShutdownHookUtil;
 import org.marshive.rpc.util.ThreadPoolUtil;
@@ -24,8 +25,12 @@ public class SocketRpcServer implements RpcServer {
     private final ServiceProvider serviceProvider;
     private final ExecutorService executor;
 
+    public SocketRpcServer() {
+        this(RpcConstant.DEFAULT_SERVER_PORT);
+    }
+
     public SocketRpcServer(int port) {
-        this(port, new SimpleServiceProvider());
+        this(port, new ZkServiceProvider());
     }
 
     public SocketRpcServer(int port, ServiceProvider serviceProvider) {
