@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+// TODO: 感觉客户端可能也需要有自己的服务配置类
 /**
  * Rpc服务配置类，只在服务端使用。
  * 一个具体服务实体类对应一个配置。
