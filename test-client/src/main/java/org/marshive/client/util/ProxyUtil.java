@@ -10,7 +10,8 @@ import org.marshive.rpc.transmission.socket.client.SocketRpcClient;
  * @author Qhbee
  */
 public class ProxyUtil {
-    private static final RpcClient RPC_CLIENT = new SocketRpcClient("127.0.0.1", 8888);
+    // rpc 客户端自动去找服务端地址
+    private static final RpcClient RPC_CLIENT = new SocketRpcClient();
 
     public static <T> T getProxy(Class<T> interfaceClazz) {
         ServiceProxy<T> tServiceProxy = new ServiceProxy<>(RPC_CLIENT, interfaceClazz);

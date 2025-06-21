@@ -23,8 +23,8 @@ public class ClientApp {
 
     public static void main(String[] args) {
         System.out.println("客户端启动");
-        // 服务端地址
-        rpcClient = new SocketRpcClient("127.0.0.1", 8888);
+        // rpc 客户端自动去找服务端地址
+        rpcClient = new SocketRpcClient();
         while (running) {
             mainMenu();
         }

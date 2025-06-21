@@ -15,7 +15,8 @@ public class ClientAppTest {
     }
 
     public static void testSocketRpcClient() {
-        RpcClient rpcClient = new SocketRpcClient("127.0.0.1", 8888);
+        // rpc 客户端自动去找服务端地址
+        RpcClient rpcClient = new SocketRpcClient();
         RpcReq rpcReq = RpcReq.builder()
                 .reqId("2333")
                 .interfaceName("org.marshive.api.TestService")
