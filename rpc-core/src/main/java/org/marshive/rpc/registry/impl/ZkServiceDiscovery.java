@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.registry.ServiceDiscovery;
 import org.marshive.rpc.registry.zk.ZkClient;
+import org.marshive.rpc.util.IpPortUtil;
 
 import java.net.InetSocketAddress;
 import java.util.List;
@@ -35,8 +36,6 @@ public class ZkServiceDiscovery implements ServiceDiscovery {
         String endpoint = children.get(0);
         log.info("服务发现, rpcServiceName: {}, endpoint: {}", rpcServiceName, endpoint);
 
-        String[] split = endpoint.split(StrUtil.COLON);
-
-        return new InetSocketAddress(split[0], Integer.parseInt(split[1]));
+        return IpPortUtil.toInetSocketAddress(endpoint);
     }
 }

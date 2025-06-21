@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.registry.ServiceRegistration;
 import org.marshive.rpc.registry.zk.ZkClient;
+import org.marshive.rpc.util.IpPortUtil;
 
 import java.net.InetSocketAddress;
 
@@ -32,9 +33,7 @@ public class ZkServiceRegistration implements ServiceRegistration {
                 + StrUtil.SLASH
                 + rpcServiceName
                 + StrUtil.SLASH
-                + socketAddress.getAddress().getHostAddress()
-                + StrUtil.COLON
-                + socketAddress.getPort();
+                + IpPortUtil.toIpPort(socketAddress);
 
         zkClient.createPersistentNode(path);
     }
