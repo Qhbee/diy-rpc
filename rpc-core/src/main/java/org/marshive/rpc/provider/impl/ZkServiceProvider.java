@@ -5,6 +5,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.config.RpcServiceConfig;
 import org.marshive.rpc.constant.RpcConstant;
+import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.provider.ServiceProvider;
 import org.marshive.rpc.registry.ServiceRegistration;
 import org.marshive.rpc.registry.impl.ZkServiceRegistration;
@@ -28,7 +29,7 @@ public class ZkServiceProvider implements ServiceProvider {
     // RPC 服务名（接口名+组名+版本号） -> 具体服务实现类
     private final Map<String, Object> SERVICE_CACHE = new HashMap<>();
     // 服务注册
-    private final ServiceRegistration serviceRegistration = new ZkServiceRegistration();
+    private final ServiceRegistration serviceRegistration = SingletonFactory.getInstance(ZkServiceRegistration.class);
 
     @Override
     public void publishService(RpcServiceConfig config) {

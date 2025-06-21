@@ -25,6 +25,7 @@ public class ZkClient {
     private static final int MAX_RETRIES = 3;
     private final CuratorFramework client;
 
+    // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public ZkClient() {
         this(RpcConstant.DEFAULT_ZK_IP, RpcConstant.DEFAULT_ZK_PORT);
     }

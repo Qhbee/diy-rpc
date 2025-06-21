@@ -3,6 +3,7 @@ package org.marshive.rpc.transmission.socket.client;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.dto.RpcReq;
 import org.marshive.rpc.dto.RpcResp;
+import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.registry.ServiceDiscovery;
 import org.marshive.rpc.registry.impl.ZkServiceDiscovery;
 import org.marshive.rpc.transmission.RpcClient;
@@ -20,8 +21,9 @@ public class SocketRpcClient implements RpcClient {
     // 服务发现器（去自动找到服务器地址端口）
     private final ServiceDiscovery serviceDiscovery;
 
+    // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public SocketRpcClient() {
-        this(new ZkServiceDiscovery());
+        this(SingletonFactory.getInstance(ZkServiceDiscovery.class));
     }
 
     public SocketRpcClient(ServiceDiscovery serviceDiscovery) {

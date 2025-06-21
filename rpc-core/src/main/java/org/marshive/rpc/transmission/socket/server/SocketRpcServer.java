@@ -3,6 +3,7 @@ package org.marshive.rpc.transmission.socket.server;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.config.RpcServiceConfig;
 import org.marshive.rpc.constant.RpcConstant;
+import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.handler.RpcHandler;
 import org.marshive.rpc.provider.ServiceProvider;
 import org.marshive.rpc.provider.impl.ZkServiceProvider;
@@ -25,12 +26,13 @@ public class SocketRpcServer implements RpcServer {
     private final ServiceProvider serviceProvider;
     private final ExecutorService executor;
 
+    // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public SocketRpcServer() {
         this(RpcConstant.DEFAULT_SERVER_PORT);
     }
 
     public SocketRpcServer(int port) {
-        this(port, new ZkServiceProvider());
+        this(port, SingletonFactory.getInstance(ZkServiceProvider.class));
     }
 
     public SocketRpcServer(int port, ServiceProvider serviceProvider) {
