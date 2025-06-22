@@ -13,7 +13,7 @@ import java.net.InetSocketAddress;
  */
 public interface ServiceDiscovery {
     /**
-     * 客户端-服务发现
+     * 客户端-服务发现（并在第一次查找时启动服务监听）
      * @param rpcServiceName 客户端请求的 RPC 服务名
      * @return 服务端套接字地址（Socket Address） 或 端点（Endpoint）：IP 地址 + 端口号。
      *         InetSocketAddress 内含（hostname+ip+port）

@@ -9,12 +9,10 @@ import org.apache.curator.framework.CuratorFrameworkFactory;
 import org.apache.curator.framework.recipes.cache.PathChildrenCache;
 import org.apache.curator.framework.recipes.cache.PathChildrenCacheListener;
 import org.apache.curator.retry.ExponentialBackoffRetry;
-import org.apache.zookeeper.CreateMode;
 import org.marshive.rpc.constant.RpcConstant;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -32,9 +30,7 @@ public class ServiceDiscoveryZkClient {
     private final CuratorFramework client;
 
     // 客户端对目前可用服务端点的缓存（避免自己反复查找，减少通信成本） /diy-rpc/rpcServiceName -> 所有子节点列表 [ip:port]
-    private static final Map<String, List<String>> SERVICE_ENDPOINTS_CACHE = new ConcurrentHashMap<>();
-    // 服务端已经在Zk里注册的服务端点的路径集合（避免自己重复注册，也便于注销时删除） /diy-rpc/rpcServiceName/ip:port
-    private static final Set<String> SERVICE_ENDPOINT_PATH_SET = ConcurrentHashMap.newKeySet();
+    private final Map<String, List<String>> serviceEndpointsCache = new ConcurrentHashMap<>();
 
     // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public ServiceDiscoveryZkClient() {
@@ -45,10 +41,10 @@ public class ServiceDiscoveryZkClient {
         RetryPolicy retryPolicy = new ExponentialBackoffRetry(BASE_SLEEP_TIME, MAX_RETRIES);
 
         this.client = CuratorFrameworkFactory.builder()
-            // 要连接的服务器列表
-            .connectString(hostname + StrUtil.COLON + port)
-            .retryPolicy(retryPolicy)
-            .build();
+                // 要连接的服务器列表
+                .connectString(hostname + StrUtil.COLON + port)
+                .retryPolicy(retryPolicy)
+                .build();
 
         log.debug("开始连接zk...");
 
@@ -57,51 +53,7 @@ public class ServiceDiscoveryZkClient {
     }
 
     /**
-     * 创建持久节点，用于服务端的服务注册
-     * @param path 服务端点的路径 /diy-rpc/rpcServiceName/ip:port
-     */
-    @SneakyThrows
-    public void createPersistentNode(String path) {
-        if (StrUtil.isBlank(path)) {
-            throw new IllegalArgumentException("path为空");
-        }
-
-        if (SERVICE_ENDPOINT_PATH_SET.contains(path)) {
-            log.debug("该节点已存在: {}", path);
-            return;
-        }
-
-        if (client.checkExists().forPath(path) != null) {
-            log.debug("该节点已存在: {}", path);
-            return;
-        }
-
-        log.debug("创建节点: {}", path);
-        client.create()
-            .creatingParentsIfNeeded()
-            .withMode(CreateMode.PERSISTENT)
-            .forPath(path);
-
-        SERVICE_ENDPOINT_PATH_SET.add(path);
-    }
-
-    /**
-     * 删除自己注册的所有节点，用于服务端的服务注销
-     */
-    public void clearAllNodes() {
-        // 遍历集合每一个，删除在zk中的缓存 /pig-rpc/rpcServiceName/ip:port
-        SERVICE_ENDPOINT_PATH_SET.forEach(path -> {
-            try {
-                client.delete().deletingChildrenIfNeeded().forPath(path);
-                log.debug("zk删除节点, {}", path);
-            } catch (Exception e) {
-                log.error("zk删除节点失败, {}", path, e);
-            }
-        });
-    }
-
-    /**
-     * 获取某节点的全部子节点，用于客户端的服务发现
+     * 获取某节点的全部子节点，用于客户端的服务发现（并增加了监听）
      * @param path /diy-rpc/rpcServiceName
      * @return 子节点列表 [ip:port]
      */
@@ -111,14 +63,15 @@ public class ServiceDiscoveryZkClient {
             throw new IllegalArgumentException("path为空");
         }
 
-        if (SERVICE_ENDPOINTS_CACHE.containsKey(path)) {
-            return SERVICE_ENDPOINTS_CACHE.get(path);
+        if (serviceEndpointsCache.containsKey(path)) {
+            return serviceEndpointsCache.get(path);
         }
 
         List<String> children = client.getChildren().forPath(path);
         log.debug("zk获取 {} 子节点： {}", path, children);
-        SERVICE_ENDPOINTS_CACHE.put(path, children);
+        serviceEndpointsCache.put(path, children);
 
+        log.debug("zk尝试监听 {} 子节点", path);
         watchNode(path);
 
         return children;
@@ -137,7 +90,7 @@ public class ServiceDiscoveryZkClient {
             List<String> children = curClient.getChildren().forPath(path);
             // 更新子节点列表
             log.debug("zk更新 {} 子节点： {}", path, children);
-            SERVICE_ENDPOINTS_CACHE.put(path, children);
+            serviceEndpointsCache.put(path, children);
         };
 
         pathChildrenCache.getListenable().addListener(pathChildrenCacheListener);

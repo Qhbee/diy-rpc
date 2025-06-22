@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.registry.ServiceDiscovery;
-import org.marshive.rpc.registry.zk.ZkClient;
+import org.marshive.rpc.registry.zk.ServiceDiscoveryZkClient;
 import org.marshive.rpc.util.IpPortUtil;
 
 import java.net.InetSocketAddress;
@@ -16,14 +16,14 @@ import java.util.List;
  */
 @Slf4j
 public class ZkServiceDiscovery implements ServiceDiscovery {
-    private final ZkClient zkClient;
+    private final ServiceDiscoveryZkClient zkClient;
 
     // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public ZkServiceDiscovery() {
-        this(SingletonFactory.getInstance(ZkClient.class));
+        this(SingletonFactory.getInstance(ServiceDiscoveryZkClient.class));
     }
 
-    public ZkServiceDiscovery(ZkClient zkClient) {
+    public ZkServiceDiscovery(ServiceDiscoveryZkClient zkClient) {
         this.zkClient = zkClient;
     }
 
