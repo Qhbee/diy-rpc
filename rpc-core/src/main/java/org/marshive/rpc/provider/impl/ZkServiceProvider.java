@@ -51,7 +51,9 @@ public class ZkServiceProvider implements ServiceProvider {
 
         // 再向 ZooKeeper 注册服务
         // 拿到服务端机器的套接字地址
+        // TODO: 后续可能要改进，选择哪个内网 IP 呢？
         String host = InetAddress.getLocalHost().getHostAddress();
+        // TODO: 启动时传入的端口，一台机器也可能启动多个服务，所以端口号应该从命令行参数、配置文件等中获取
         int port = RpcConstant.DEFAULT_SERVER_PORT;
         InetSocketAddress serviceSocketAddress = new InetSocketAddress(host, port);
         // 向 ZooKeeper 注册服务
