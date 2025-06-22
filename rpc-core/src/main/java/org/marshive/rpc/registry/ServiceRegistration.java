@@ -21,4 +21,12 @@ public interface ServiceRegistration {
      *                InetSocketAddress 内含（hostname+ip+port）
      */
     void registerService(String rpcServiceName, InetSocketAddress socketAddress);
+
+    /**
+     * 服务端-服务注销
+     * <p>
+     * 注销自己提供的全部服务
+     * </p>
+     */
+    void deregisterAllServices();
 }
