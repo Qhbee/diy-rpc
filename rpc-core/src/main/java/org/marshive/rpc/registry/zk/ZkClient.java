@@ -19,9 +19,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * ZooKeeper客户端，RPC 服务端和客户端都要用它和 ZooKeeper 通信
- * TODO: 是不是可以考虑把 RPC 服务端和 RPC 客户端的 ZooKeeper客户端区分开
- *       RPC 服务端：serverZkClient / serviceRegistrationZkClient
- *       RPC 客户端：clientZkClient / serviceDiscoveryZkClient
  *
  * @author Qhbee
  */
