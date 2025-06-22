@@ -3,6 +3,7 @@ package org.marshive.rpc.transmission.socket.client;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.dto.RpcReq;
 import org.marshive.rpc.dto.RpcResp;
+import org.marshive.rpc.exception.RpcException;
 import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.registry.ServiceDiscovery;
 import org.marshive.rpc.registry.impl.ZkServiceDiscovery;
@@ -40,6 +41,8 @@ public class SocketRpcClient implements RpcClient {
         int port = socketAddress.getPort();
         // 使用 public Socket(String host, int port) 构造
         try (Socket socket = new Socket(host, port)) {
+            // TODO: 可以设置连接超时（避免无限等待）
+            // socket.connect(new InetSocketAddress(host, port), CONNECTION_TIMEOUT);
             log.info("socket连接成功，开始rpc");
             ObjectOutputStream outputStream = new ObjectOutputStream(socket.getOutputStream());
             outputStream.writeObject(req);
@@ -50,8 +53,9 @@ public class SocketRpcClient implements RpcClient {
 
             return (RpcResp<?>) o;
         } catch (Exception e) {
+            // TODO: 可以对各种网络异常、序列化反序列化异常有更细致的错误处理
             log.error("发送rpc请求失败，或者处理rpc响应失败", e);
-            throw new RuntimeException(e);
+            throw new RpcException(e);
         }
     }
 }

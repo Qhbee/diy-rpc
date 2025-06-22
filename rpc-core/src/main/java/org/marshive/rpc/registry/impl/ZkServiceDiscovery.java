@@ -3,6 +3,7 @@ package org.marshive.rpc.registry.impl;
 import cn.hutool.core.util.StrUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.constant.RpcConstant;
+import org.marshive.rpc.exception.RpcException;
 import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.registry.ServiceDiscovery;
 import org.marshive.rpc.registry.zk.ServiceDiscoveryZkClient;
@@ -34,6 +35,10 @@ public class ZkServiceDiscovery implements ServiceDiscovery {
             + rpcServiceName;
 
         List<String> children = zkClient.getChildrenNode(path);
+        if (children == null || children.isEmpty()) {
+            log.error("rpcReq 里的该服务目前不存在, rpcServiceName: {}", rpcServiceName);
+            throw new RpcException("rpcReq 里的该服务目前不存在, rpcServiceName: " + rpcServiceName);
+        }
         // 直接用第一个，TODO: 后续用负载均衡算法
         String endpoint = children.get(0);
         log.info("服务发现, rpcServiceName: {}, endpoint: {}", rpcServiceName, endpoint);

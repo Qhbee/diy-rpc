@@ -2,6 +2,7 @@ package org.marshive.rpc.proxy;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.dto.RpcReq;
 import org.marshive.rpc.dto.RpcResp;
 import org.marshive.rpc.enums.RpcRespStatus;
@@ -21,6 +22,7 @@ import java.util.Objects;
  *
  * @author Qhbee
  */
+@Slf4j
 public class ServiceProxy<IF> implements InvocationHandler {
     private final RpcClient rpcClient;
     private final Class<IF> serviceInterface;
@@ -93,11 +95,20 @@ public class ServiceProxy<IF> implements InvocationHandler {
             .version(serviceVersion)
             .build();
 
-        RpcResp<?> rpcResp = rpcClient.callRpc(rpcReq);
+        try {
+            RpcResp<?> rpcResp = rpcClient.callRpc(rpcReq);
 
-        check(rpcReq, rpcResp);
+            check(rpcReq, rpcResp);
 
-        return rpcResp.getData();
+            return rpcResp.getData();
+
+        } catch (RpcException e) {
+            System.out.println("RPC出现异常:" + e.getMessage() + StrUtil.TAB + "可以考虑重试，或尝试其他服务");
+            return null;
+        } catch (Exception e) {
+            log.error("未知严重异常: {}", e.getMessage());
+            throw new RuntimeException(e);
+        }
     }
 
     private void check(RpcReq rpcReq, RpcResp<?> rpcResp) {
