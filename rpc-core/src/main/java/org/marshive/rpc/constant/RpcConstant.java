@@ -7,7 +7,8 @@ package org.marshive.rpc.constant;
  **/
 public class RpcConstant {
     // TODO: 应该写一个配置文件，从配置文件中读取？
-    // 默认服务器端口
+    // TODO: 或者考虑用一个全局的 Map 来存储 ip, port 和其他配置信息
+    // 默认服务器端口（目前无法满足一台机器开两个服务）
     public static final int DEFAULT_SERVER_PORT = 8888;
 
     // 默认 ZooKeeper 相关常量
