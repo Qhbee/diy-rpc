@@ -15,4 +15,7 @@ public class RpcConstant {
     public static final String DEFAULT_ZK_IP = "127.0.0.1";
     public static final int DEFAULT_ZK_PORT = 2181;
     public static final String ZK_RPC_ROOT_PATH = "/diy-rpc";
+
+    // Netty 实现 RPC 相关常量
+    public static final String NETTY_RPC_KEY = "NettyRpcResp";
 }
