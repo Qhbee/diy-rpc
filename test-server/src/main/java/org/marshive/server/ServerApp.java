@@ -1,6 +1,7 @@
 package org.marshive.server;
 
 import org.marshive.rpc.config.RpcServiceConfig;
+import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.transmission.RpcServer;
 import org.marshive.rpc.transmission.socket.server.SocketRpcServer;
 import org.marshive.server.service.*;
@@ -13,10 +14,14 @@ public class ServerApp {
     public static void main(String[] args) {
         System.out.println("服务端启动");
 
+        // 解析端口参数
+        int port = parsePortFromArgs(args);
+        System.out.println("rpc 服务将使用端口: " + port);
+
         // 在单独的线程中启动RPC服务
         Thread rpcServerThread = new Thread(() -> {
-            // 创建RPC服务器
-            RpcServer rpcServer = new SocketRpcServer();
+            // 创建RPC服务器，使用解析的端口
+            RpcServer rpcServer = new SocketRpcServer(port);
             // 向注册中心发布自己可以提供的RPC服务
             RpcServiceConfig config = new RpcServiceConfig(new UserServiceImpl());
             rpcServer.publishService(config);
@@ -44,6 +49,30 @@ public class ServerApp {
                 flag = false;
                 System.out.println("服务端退出");
             }
+        }
+    }
+
+    /**
+     * 从命令行参数解析端口号
+     * @param args 命令行参数
+     * @return 端口号，如果参数无效则返回默认端口
+     */
+    private static int parsePortFromArgs(String[] args) {
+        if (args == null || args.length == 0) {
+            System.out.println("未提供端口参数，使用默认端口: " + RpcConstant.DEFAULT_SERVER_PORT);
+            return RpcConstant.DEFAULT_SERVER_PORT;
+        }
+
+        try {
+            int port = Integer.parseInt(args[0]);
+            if (port <= 0 || port > 65535) {
+                System.out.println("端口号无效: " + port + "，使用默认端口: " + RpcConstant.DEFAULT_SERVER_PORT);
+                return RpcConstant.DEFAULT_SERVER_PORT;
+            }
+            return port;
+        } catch (NumberFormatException e) {
+            System.out.println("端口参数格式错误: " + args[0] + "，使用默认端口: " + RpcConstant.DEFAULT_SERVER_PORT);
+            return RpcConstant.DEFAULT_SERVER_PORT;
         }
     }
 }
