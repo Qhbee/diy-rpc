@@ -1,13 +1,9 @@
 package org.marshive.rpc.provider.impl;
 
-
-import cn.hutool.core.collection.CollUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.marshive.rpc.config.RpcServiceConfig;
 import org.marshive.rpc.provider.ServiceProvider;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -22,16 +18,8 @@ public class SimpleServiceProvider implements ServiceProvider {
     private final Map<String, Object> SERVICE_CACHE = new HashMap<>();
 
     @Override
-    public void publishService(RpcServiceConfig config) {
-        List<String> rpcServiceNames = config.rpcServiceNames();
-
-        if (CollUtil.isEmpty(rpcServiceNames)) {
-            throw new RuntimeException("该服务没有实现接口");
-        }
-
-        log.debug("发布服务: {}", rpcServiceNames);
-
-        rpcServiceNames.forEach(rpcServiceName -> SERVICE_CACHE.put(rpcServiceName, config.getService()));
+    public void cacheService(String rpcServiceName, Object serviceImpl) {
+        SERVICE_CACHE.put(rpcServiceName, serviceImpl);
     }
 
     @Override
