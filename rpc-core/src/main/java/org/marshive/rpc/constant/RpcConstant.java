@@ -1,5 +1,7 @@
 package org.marshive.rpc.constant;
 
+import java.nio.charset.StandardCharsets;
+
 /**
  * RPC 常量（默认值）
  *
@@ -18,4 +20,9 @@ public class RpcConstant {
 
     // Netty 实现 RPC 相关常量
     public static final String NETTY_RPC_KEY = "NettyRpcResp";
+    // 注意：magic code 必须是 4 个字节
+    public static final byte[] RPC_MSG_MAGIC_CODE = "bRPC".getBytes(StandardCharsets.US_ASCII);
+    public static final int RPC_MSG_HEADER_LEN = 16;
+    public static final int RPC_MSG_MAX_TOTAL_LEN = 8 * 1024 * 1024;
+
 }
