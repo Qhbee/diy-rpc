@@ -19,4 +19,6 @@ public interface RpcServer {
     void publishService(RpcServiceConfig config);
 
     // 不需要 subscribe 方法，订阅是客户端自己的事件，服务端不需要主动推送给客户端
+
+    // TODO: 后续可以考虑增加 stop、restart、status 等方法
 }
