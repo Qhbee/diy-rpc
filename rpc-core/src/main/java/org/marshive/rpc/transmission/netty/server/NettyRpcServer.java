@@ -38,6 +38,8 @@ public class NettyRpcServer implements RpcServer {
         EventLoopGroup workerGroup = new NioEventLoopGroup();
 
         try {
+            // 服务端 bootstrap 可以作为局部变量，目前只在start方法中使用一次，使用完就可以被垃圾回收
+            // TODO 如果后续添加更多功能，比如重启、动态调整配置、获取状态信息等，可以考虑设置为全局变量
             ServerBootstrap bootstrap = new ServerBootstrap();
             bootstrap.group(bossGroup, workerGroup)
                     .channel(NioServerSocketChannel.class)

@@ -27,7 +27,7 @@ public class NettyRpcClient implements RpcClient {
     // 服务器地址端口
     private final String host;
     private final int port;
-
+    // 服务端 bootstrap 作为全局变量比较合适，后续RPC时建立新连接、分配连接有用
     private final Bootstrap bootstrap;
 
     // 注意不能删除，默认无参构造，供单例工厂通过反射使用
