@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.ToString;
 
+import java.util.Arrays;
+
 /**
  * @author Qhbee
  **/
@@ -16,4 +18,11 @@ public enum VersionType {
 
     private final byte code;
     private final String description;
+
+    public static VersionType from(byte code) {
+        return Arrays.stream(values())
+                .filter(o -> o.code == code)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("RPC 协议版本号 code 异常：" + code));
+    }
 }

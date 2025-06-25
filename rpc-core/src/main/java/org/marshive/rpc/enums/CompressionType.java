@@ -6,6 +6,8 @@ import lombok.ToString;
 import org.marshive.rpc.compressor.Compressor;
 import org.marshive.rpc.compressor.impl.GzipCompressor;
 
+import java.util.Arrays;
+
 /**
  * @author Qhbee
  **/
@@ -19,4 +21,11 @@ public enum CompressionType {
     private final byte code;
     private final String description;
     private final Class<? extends Compressor> clazz;
+
+    public static CompressionType from(byte code) {
+        return Arrays.stream(values())
+                .filter(o -> o.code == code)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("RPC 压缩类型 code 异常：" + code));
+    }
 }

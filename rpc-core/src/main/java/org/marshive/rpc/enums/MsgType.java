@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.ToString;
 
+import java.util.Arrays;
+
 /**
  * @author Qhbee
  **/
@@ -20,7 +22,22 @@ public enum MsgType {
     private final byte code;
     private final String description;
 
+    public static MsgType from(byte code) {
+        return Arrays.stream(values())
+                .filter(msgType -> msgType.code == code)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("RPC 消息类型 code 异常：" + code));
+    }
+
     public boolean isHeartbeat() {
         return this == HEARTBEAT_RESP || this == HEARTBEAT_REQ;
+    }
+
+    public boolean isReq() {
+        return this == RPC_REQ || this == HEARTBEAT_REQ;
+    }
+
+    public boolean isResp() {
+        return this == RPC_RESP || this == HEARTBEAT_RESP;
     }
 }
