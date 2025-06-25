@@ -19,4 +19,8 @@ public enum MsgType {
 
     private final byte code;
     private final String description;
+
+    public boolean isHeartbeat() {
+        return this == HEARTBEAT_RESP || this == HEARTBEAT_REQ;
+    }
 }
