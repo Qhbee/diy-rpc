@@ -2,7 +2,7 @@ package org.marshive.client.util;
 
 import org.marshive.rpc.proxy.ServiceProxy;
 import org.marshive.rpc.transmission.RpcClient;
-import org.marshive.rpc.transmission.socket.client.SocketRpcClient;
+import org.marshive.rpc.transmission.netty.client.NettyRpcClient;
 
 /**
  * 客户端本地的代理工具
@@ -11,7 +11,7 @@ import org.marshive.rpc.transmission.socket.client.SocketRpcClient;
  */
 public class ProxyUtil {
     // rpc 客户端自动去找服务端地址
-    private static final RpcClient RPC_CLIENT = new SocketRpcClient();
+    private static final RpcClient RPC_CLIENT = new NettyRpcClient();
 
     public static <T> T getProxy(Class<T> interfaceClazz) {
         ServiceProxy<T> tServiceProxy = new ServiceProxy<>(RPC_CLIENT, interfaceClazz);

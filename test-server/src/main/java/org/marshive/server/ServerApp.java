@@ -3,7 +3,7 @@ package org.marshive.server;
 import org.marshive.rpc.config.RpcServiceConfig;
 import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.transmission.RpcServer;
-import org.marshive.rpc.transmission.socket.server.SocketRpcServer;
+import org.marshive.rpc.transmission.netty.server.NettyRpcServer;
 import org.marshive.server.service.*;
 
 /**
@@ -21,7 +21,7 @@ public class ServerApp {
         // 在单独的线程中启动RPC服务
         Thread rpcServerThread = new Thread(() -> {
             // 创建RPC服务器，使用解析的端口
-            RpcServer rpcServer = new SocketRpcServer(port);
+            RpcServer rpcServer = new NettyRpcServer(port);
             // 向注册中心发布自己可以提供的RPC服务
             RpcServiceConfig config = new RpcServiceConfig(new UserServiceImpl());
             rpcServer.publishService(config);
