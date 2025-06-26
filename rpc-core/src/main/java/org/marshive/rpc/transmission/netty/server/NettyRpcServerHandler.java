@@ -11,20 +11,29 @@ import org.marshive.rpc.enums.CompressionType;
 import org.marshive.rpc.enums.MsgType;
 import org.marshive.rpc.enums.SerializationType;
 import org.marshive.rpc.enums.VersionType;
+import org.marshive.rpc.handler.RpcHandler;
+import org.marshive.rpc.provider.ServiceProvider;
 
 /**
  * @author qhbee
  **/
 @Slf4j
 public class NettyRpcServerHandler extends SimpleChannelInboundHandler<RpcMsg> {
+    private final RpcHandler rpcHandler;
+
+    public NettyRpcServerHandler(ServiceProvider serviceProvider) {
+        this.rpcHandler = new RpcHandler(serviceProvider);
+    }
+
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, RpcMsg rpcMsg) throws Exception {
         log.info("接收到客户端请求: {}", rpcMsg);
 
         RpcReq rpcReq = (RpcReq) rpcMsg.getData();
-        //  假装调用了rpcReq中的接口实现类的方法
-        String data = "test-data";
-        RpcResp<String> rpcResp = RpcResp.success(rpcReq.getReqId(), data);
+        log.debug("rpcReq: {}", rpcReq);
+        // 处理rpc，通过反射调用服务端本地方法
+        RpcResp<?> rpcResp = handleRpc(rpcReq);
+        log.debug("rpcResp: {}", rpcResp);
 
         RpcMsg msg = RpcMsg.builder()
                 .version(VersionType.VERSION_1)
@@ -37,6 +46,17 @@ public class NettyRpcServerHandler extends SimpleChannelInboundHandler<RpcMsg> {
         ctx.channel()
             .writeAndFlush(msg)
             .addListener(ChannelFutureListener.CLOSE);
+    }
+
+    private RpcResp<?> handleRpc(RpcReq rpcReq) {
+        try {
+            Object data = rpcHandler.invoke(rpcReq);
+            return RpcResp.success(rpcReq.getReqId(), data);
+        } catch (Exception e) {
+            log.info("调用失败, ", e);
+
+            return RpcResp.fail(rpcReq.getReqId(), e.getMessage());
+        }
     }
 
     @Override

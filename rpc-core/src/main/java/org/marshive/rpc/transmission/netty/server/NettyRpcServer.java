@@ -1,5 +1,6 @@
 package org.marshive.rpc.transmission.netty.server;
 
+import cn.hutool.core.collection.CollUtil;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelInitializer;
@@ -12,9 +13,14 @@ import io.netty.handler.logging.LoggingHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.config.RpcServiceConfig;
 import org.marshive.rpc.constant.RpcConstant;
+import org.marshive.rpc.factory.SingletonFactory;
+import org.marshive.rpc.provider.ServiceProvider;
+import org.marshive.rpc.provider.impl.SimpleServiceProvider;
 import org.marshive.rpc.transmission.RpcServer;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcDecoder;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
+
+import java.util.List;
 
 /**
  * @author Qhbee
@@ -23,6 +29,8 @@ import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
 public class NettyRpcServer implements RpcServer {
     private final int port;
 
+    private final ServiceProvider serviceProvider;
+
     // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public NettyRpcServer() {
         this(RpcConstant.DEFAULT_SERVER_PORT);
@@ -30,6 +38,7 @@ public class NettyRpcServer implements RpcServer {
 
     public NettyRpcServer(int port) {
         this.port = port;
+        this.serviceProvider = SingletonFactory.getInstance(SimpleServiceProvider.class);
     }
 
     @Override
@@ -49,7 +58,7 @@ public class NettyRpcServer implements RpcServer {
                         protected void initChannel(SocketChannel channel) throws Exception {
                             channel.pipeline().addLast(new NettyRpcDecoder());
                             channel.pipeline().addLast(new NettyRpcEncoder());
-                            channel.pipeline().addLast(new NettyRpcServerHandler());
+                            channel.pipeline().addLast(new NettyRpcServerHandler(serviceProvider));
                         }
                     });
 
@@ -66,5 +75,17 @@ public class NettyRpcServer implements RpcServer {
 
     @Override
     public void publishService(RpcServiceConfig config) {
+        List<String> rpcServiceNames = config.rpcServiceNames();
+
+        if (CollUtil.isEmpty(rpcServiceNames)) {
+            throw new RuntimeException("该服务没有实现接口");
+        }
+
+        log.debug("发布服务: {}", rpcServiceNames);
+
+        rpcServiceNames.forEach(rpcServiceName -> {
+            // 本地缓存服务
+            serviceProvider.cacheService(rpcServiceName, config.getService());
+        });
     }
 }
