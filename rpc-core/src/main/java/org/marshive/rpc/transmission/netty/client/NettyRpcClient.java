@@ -7,10 +7,8 @@ import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioSocketChannel;
 import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
-import io.netty.util.AttributeKey;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.dto.RpcMsg;
 import org.marshive.rpc.dto.RpcReq;
 import org.marshive.rpc.dto.RpcResp;
@@ -21,11 +19,14 @@ import org.marshive.rpc.enums.VersionType;
 import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.registry.ServiceDiscovery;
 import org.marshive.rpc.registry.impl.ZkServiceDiscovery;
+import org.marshive.rpc.tracker.RpcFutureTracker;
 import org.marshive.rpc.transmission.RpcClient;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcDecoder;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
 
 import java.net.InetSocketAddress;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
 
 /**
  * @author Qhbee
@@ -36,6 +37,7 @@ public class NettyRpcClient implements RpcClient {
 
     // 服务发现器（去自动找到服务器地址端口）
     private final ServiceDiscovery serviceDiscovery;
+    private final RpcFutureTracker rpcFutureTracker;
     // 服务端 bootstrap 作为全局变量比较合适，后续RPC时建立新连接、分配连接有用
     private final Bootstrap bootstrap;
 
@@ -46,6 +48,7 @@ public class NettyRpcClient implements RpcClient {
 
     public NettyRpcClient(ServiceDiscovery serviceDiscovery) {
         this.serviceDiscovery = serviceDiscovery;
+        this.rpcFutureTracker = SingletonFactory.getInstance(RpcFutureTracker.class);
         this.bootstrap = createBootstrap();
     }
 
@@ -61,7 +64,7 @@ public class NettyRpcClient implements RpcClient {
                     protected void initChannel(SocketChannel channel) throws Exception {
                         channel.pipeline().addLast(new NettyRpcDecoder());
                         channel.pipeline().addLast(new NettyRpcEncoder());
-                        channel.pipeline().addLast(new NettyRpcClientHandler());
+                        channel.pipeline().addLast(new NettyRpcClientHandler(rpcFutureTracker));
                     }
                 });
         return bootstrap;
@@ -69,7 +72,10 @@ public class NettyRpcClient implements RpcClient {
 
     @Override
     @SneakyThrows
-    public RpcResp<?> callRpc(RpcReq req) {
+    public Future<RpcResp<?>> callRpc(RpcReq req) {
+        CompletableFuture<RpcResp<?>> respFuture = new CompletableFuture<>();
+        rpcFutureTracker.put(req.getReqId(), respFuture);
+
         // 服务发现，查找服务的 ip 和 port
         InetSocketAddress socketAddress = serviceDiscovery.lookUpService(req.rpcServiceName());
         String host = socketAddress.getAddress().getHostAddress();
@@ -86,17 +92,18 @@ public class NettyRpcClient implements RpcClient {
                 .msgType(MsgType.RPC_REQ)
                 .data(req)
                 .build();
-        channel.writeAndFlush(rpcMsg).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
+        channel.writeAndFlush(rpcMsg)
+                .addListener((ChannelFutureListener) listener -> {
+                    if (!listener.isSuccess()) {
+                        listener.channel().close();
+                        respFuture.completeExceptionally(listener.cause());
+                    }
+                });
 
         // TODO: channel 复用，目前一个 channel 只能用于一次 RPC
         //      （ channel 复用才可能粘包，所以目前本来就不会粘包，可能的半包也被协议解决了）
-        // 阻塞等待, 直到 channel 被处理完服务端响应后的 NettyRpcClientHandler 关闭
-        channel.closeFuture().sync();
 
-        // TODO: 目前需要阻塞等待关闭 channel 才能返回
-        //       包括等待客户端编码、服务端处理、客户端解码，还有网络 I/O 消耗的时间
-        // 获取服务端响应的数据
-        AttributeKey<RpcResp<?>> key = AttributeKey.valueOf(RpcConstant.NETTY_RPC_KEY);
-        return channel.attr(key).get();
+        // 直接返回 respFuture，让调用方自行处理
+        return respFuture;
     }
 }

@@ -13,6 +13,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Objects;
+import java.util.concurrent.Future;
 
 /**
  * 服务代理，只在客户端使用。
@@ -96,7 +97,8 @@ public class ServiceProxy<IF> implements InvocationHandler {
             .build();
 
         try {
-            RpcResp<?> rpcResp = rpcClient.callRpc(rpcReq);
+            Future<RpcResp<?>> rpcRespFuture = rpcClient.callRpc(rpcReq);
+            RpcResp<?> rpcResp = rpcRespFuture.get();
 
             check(rpcReq, rpcResp);
 

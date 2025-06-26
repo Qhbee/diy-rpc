@@ -4,6 +4,8 @@ package org.marshive.rpc.transmission;
 import org.marshive.rpc.dto.RpcReq;
 import org.marshive.rpc.dto.RpcResp;
 
+import java.util.concurrent.Future;
+
 /**
  * @author Qhbee
  */
@@ -15,5 +17,5 @@ public interface RpcClient {
      * @param req 请求
      * @return RpcResp<?> RPC响应
      */
-    RpcResp<?> callRpc(RpcReq req);
+    Future<RpcResp<?>> callRpc(RpcReq req);
 }

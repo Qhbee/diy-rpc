@@ -13,6 +13,8 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
 
 /**
  * @author Qhbee
@@ -32,7 +34,7 @@ public class SocketRpcClient implements RpcClient {
     }
 
     @Override
-    public RpcResp<?> callRpc(RpcReq req) {
+    public Future<RpcResp<?>> callRpc(RpcReq req) {
         // 服务发现，查找服务的 ip 和 port
         InetSocketAddress socketAddress = serviceDiscovery.lookUpService(req.rpcServiceName());
         // 可以直接 new Socket(socketAddress.getAddress(), socketAddress.getPort()
@@ -51,7 +53,7 @@ public class SocketRpcClient implements RpcClient {
             ObjectInputStream inputStream = new ObjectInputStream(socket.getInputStream());
             Object o = inputStream.readObject();
 
-            return (RpcResp<?>) o;
+            return CompletableFuture.completedFuture((RpcResp<?>) o);
         } catch (Exception e) {
             // TODO: 可以对各种网络异常、序列化反序列化异常有更细致的错误处理
             log.error("发送rpc请求失败，或者处理rpc响应失败", e);
