@@ -18,9 +18,14 @@ import org.marshive.rpc.enums.CompressionType;
 import org.marshive.rpc.enums.MsgType;
 import org.marshive.rpc.enums.SerializationType;
 import org.marshive.rpc.enums.VersionType;
+import org.marshive.rpc.factory.SingletonFactory;
+import org.marshive.rpc.registry.ServiceDiscovery;
+import org.marshive.rpc.registry.impl.ZkServiceDiscovery;
 import org.marshive.rpc.transmission.RpcClient;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcDecoder;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
+
+import java.net.InetSocketAddress;
 
 /**
  * @author Qhbee
@@ -29,20 +34,18 @@ import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
 public class NettyRpcClient implements RpcClient {
     private static final int DEFAULT_CONNECT_TIMEOUT = 5000;
 
-    // 服务器地址端口
-    private final String host;
-    private final int port;
+    // 服务发现器（去自动找到服务器地址端口）
+    private final ServiceDiscovery serviceDiscovery;
     // 服务端 bootstrap 作为全局变量比较合适，后续RPC时建立新连接、分配连接有用
     private final Bootstrap bootstrap;
 
     // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public NettyRpcClient() {
-        this("127.0.0.1", RpcConstant.DEFAULT_SERVER_PORT);
+        this(SingletonFactory.getInstance(ZkServiceDiscovery.class));
     }
 
-    public NettyRpcClient(String host, int port) {
-        this.host = host;
-        this.port = port;
+    public NettyRpcClient(ServiceDiscovery serviceDiscovery) {
+        this.serviceDiscovery = serviceDiscovery;
         this.bootstrap = createBootstrap();
     }
 
@@ -67,6 +70,10 @@ public class NettyRpcClient implements RpcClient {
     @Override
     @SneakyThrows
     public RpcResp<?> callRpc(RpcReq req) {
+        // 服务发现，查找服务的 ip 和 port
+        InetSocketAddress socketAddress = serviceDiscovery.lookUpService(req.rpcServiceName());
+        String host = socketAddress.getAddress().getHostAddress();
+        int port = socketAddress.getPort();
         ChannelFuture channelFuture = bootstrap.connect(host, port).sync();
 
         log.info("netty连接成功，开始rpc");
