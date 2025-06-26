@@ -88,9 +88,13 @@ public class NettyRpcClient implements RpcClient {
                 .build();
         channel.writeAndFlush(rpcMsg).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
 
-        // 阻塞等待, 直到 channel 被关闭
+        // TODO: channel 复用，目前一个 channel 只能用于一次 RPC
+        //      （ channel 复用才可能粘包，所以目前本来就不会粘包，可能的半包也被协议解决了）
+        // 阻塞等待, 直到 channel 被处理完服务端响应后的 NettyRpcClientHandler 关闭
         channel.closeFuture().sync();
 
+        // TODO: 目前需要阻塞等待关闭 channel 才能返回
+        //       包括等待客户端编码、服务端处理、客户端解码，还有网络 I/O 消耗的时间
         // 获取服务端响应的数据
         AttributeKey<RpcResp<?>> key = AttributeKey.valueOf(RpcConstant.NETTY_RPC_KEY);
         return channel.attr(key).get();
