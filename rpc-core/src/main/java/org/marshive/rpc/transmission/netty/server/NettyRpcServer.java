@@ -7,14 +7,14 @@ import io.netty.channel.EventLoopGroup;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
-import io.netty.handler.codec.string.StringDecoder;
-import io.netty.handler.codec.string.StringEncoder;
 import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.config.RpcServiceConfig;
 import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.transmission.RpcServer;
+import org.marshive.rpc.transmission.netty.coder.NettyRpcDecoder;
+import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
 
 /**
  * @author Qhbee
@@ -47,8 +47,8 @@ public class NettyRpcServer implements RpcServer {
                     .childHandler(new ChannelInitializer<SocketChannel>() {
                         @Override
                         protected void initChannel(SocketChannel channel) throws Exception {
-                            channel.pipeline().addLast(new StringDecoder());
-                            channel.pipeline().addLast(new StringEncoder());
+                            channel.pipeline().addLast(new NettyRpcDecoder());
+                            channel.pipeline().addLast(new NettyRpcEncoder());
                             channel.pipeline().addLast(new NettyRpcServerHandler());
                         }
                     });

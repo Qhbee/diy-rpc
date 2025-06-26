@@ -5,17 +5,22 @@ import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioSocketChannel;
-import io.netty.handler.codec.string.StringDecoder;
-import io.netty.handler.codec.string.StringEncoder;
 import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
 import io.netty.util.AttributeKey;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.constant.RpcConstant;
+import org.marshive.rpc.dto.RpcMsg;
 import org.marshive.rpc.dto.RpcReq;
 import org.marshive.rpc.dto.RpcResp;
+import org.marshive.rpc.enums.CompressionType;
+import org.marshive.rpc.enums.MsgType;
+import org.marshive.rpc.enums.SerializationType;
+import org.marshive.rpc.enums.VersionType;
 import org.marshive.rpc.transmission.RpcClient;
+import org.marshive.rpc.transmission.netty.coder.NettyRpcDecoder;
+import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
 
 /**
  * @author Qhbee
@@ -51,8 +56,8 @@ public class NettyRpcClient implements RpcClient {
                 .handler(new ChannelInitializer<SocketChannel>() {
                     @Override
                     protected void initChannel(SocketChannel channel) throws Exception {
-                        channel.pipeline().addLast(new StringDecoder());
-                        channel.pipeline().addLast(new StringEncoder());
+                        channel.pipeline().addLast(new NettyRpcDecoder());
+                        channel.pipeline().addLast(new NettyRpcEncoder());
                         channel.pipeline().addLast(new NettyRpcClientHandler());
                     }
                 });
@@ -67,16 +72,20 @@ public class NettyRpcClient implements RpcClient {
         log.info("netty连接成功，开始rpc");
 
         Channel channel = channelFuture.channel();
-        String interfaceName = req.getInterfaceName();
-        channel.writeAndFlush(interfaceName).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
+        RpcMsg rpcMsg = RpcMsg.builder()
+                .version(VersionType.VERSION_1)
+                .serializationType(SerializationType.KRYO)
+                .compressionType(CompressionType.GZIP)
+                .msgType(MsgType.RPC_REQ)
+                .data(req)
+                .build();
+        channel.writeAndFlush(rpcMsg).addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
 
         // 阻塞等待, 直到 channel 被关闭
         channel.closeFuture().sync();
 
         // 获取服务端响应的数据
-        AttributeKey<String> key = AttributeKey.valueOf(RpcConstant.NETTY_RPC_KEY);
-        String data = channel.attr(key).get();
-
-        return RpcResp.success(req.getReqId(), data);
+        AttributeKey<RpcResp<?>> key = AttributeKey.valueOf(RpcConstant.NETTY_RPC_KEY);
+        return channel.attr(key).get();
     }
 }
