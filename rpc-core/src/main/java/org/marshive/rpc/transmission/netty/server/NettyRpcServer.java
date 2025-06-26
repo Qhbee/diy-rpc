@@ -10,16 +10,21 @@ import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.handler.logging.LogLevel;
 import io.netty.handler.logging.LoggingHandler;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.config.RpcServiceConfig;
 import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.provider.ServiceProvider;
 import org.marshive.rpc.provider.impl.SimpleServiceProvider;
+import org.marshive.rpc.registry.ServiceRegistration;
+import org.marshive.rpc.registry.impl.ZkServiceRegistration;
 import org.marshive.rpc.transmission.RpcServer;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcDecoder;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.util.List;
 
 /**
@@ -30,6 +35,8 @@ public class NettyRpcServer implements RpcServer {
     private final int port;
 
     private final ServiceProvider serviceProvider;
+    // 服务注册
+    private final ServiceRegistration serviceRegistration;
 
     // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public NettyRpcServer() {
@@ -37,8 +44,13 @@ public class NettyRpcServer implements RpcServer {
     }
 
     public NettyRpcServer(int port) {
+        this(port, SingletonFactory.getInstance(ZkServiceRegistration.class));
+    }
+
+    public NettyRpcServer(int port, ServiceRegistration serviceRegistration) {
         this.port = port;
         this.serviceProvider = SingletonFactory.getInstance(SimpleServiceProvider.class);
+        this.serviceRegistration = serviceRegistration;
     }
 
     @Override
@@ -84,8 +96,20 @@ public class NettyRpcServer implements RpcServer {
         log.debug("发布服务: {}", rpcServiceNames);
 
         rpcServiceNames.forEach(rpcServiceName -> {
-            // 本地缓存服务
+            // 先本地缓存服务
             serviceProvider.cacheService(rpcServiceName, config.getService());
+            // 再向 注册中心 注册服务
+            registerService(rpcServiceName);
         });
+    }
+
+    @SneakyThrows
+    private void registerService(String rpcServiceName) {
+        // 拿到服务端机器的套接字地址
+        // TODO: 后续可能要改进，选择哪个内网 IP 呢？
+        String host = InetAddress.getLocalHost().getHostAddress();
+        InetSocketAddress serviceSocketAddress = new InetSocketAddress(host, port);
+        // 向 注册中心 注册服务
+        serviceRegistration.registerService(rpcServiceName, serviceSocketAddress);
     }
 }
