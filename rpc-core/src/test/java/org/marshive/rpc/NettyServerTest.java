@@ -1,4 +1,4 @@
-package org.marshive.server;
+package org.marshive.rpc;
 
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.ChannelHandlerContext;
