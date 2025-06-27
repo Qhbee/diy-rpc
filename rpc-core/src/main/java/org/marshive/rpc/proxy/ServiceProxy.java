@@ -2,7 +2,9 @@ package org.marshive.rpc.proxy;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import com.github.rholder.retry.*;
 import lombok.extern.slf4j.Slf4j;
+import org.marshive.rpc.annotation.Retry;
 import org.marshive.rpc.dto.RpcReq;
 import org.marshive.rpc.dto.RpcResp;
 import org.marshive.rpc.enums.RpcRespStatus;
@@ -14,6 +16,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Objects;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 服务代理，只在客户端使用。
@@ -87,12 +90,28 @@ public class ServiceProxy<IF> implements InvocationHandler {
     @SuppressWarnings("RedundantThrows")
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         try {
-            return doRpcAndGetResult(method, args);
+            return doInvokeWithRetry(method, args);
         } catch (Exception e) {
             // 暂时不希望终止 main 线程
-            System.out.println("未知严重异常：" + e.getMessage());
+            System.out.println("RPC出现未知严重异常：" + e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * 处理重试逻辑，如果方法有@Retry注解则自动重试，否则直接请求
+     */
+    private Object doInvokeWithRetry(Method method, Object[] args) throws Exception {
+        Retry retry = method.getAnnotation(Retry.class);
+        if (retry == null) {
+            return doRpcAndGetResult(method, args);
+        }
+        Retryer<Object> retryer = RetryerBuilder.newBuilder()
+                .withStopStrategy(StopStrategies.stopAfterAttempt(retry.maxAttempts()))
+                .withWaitStrategy(WaitStrategies.fixedWait(retry.delay(), TimeUnit.MILLISECONDS))
+                .retryIfExceptionOfType(retry.value())
+                .build();
+        return retryer.call(() -> doRpcAndGetResult(method, args));
     }
 
     /**
@@ -105,11 +124,8 @@ public class ServiceProxy<IF> implements InvocationHandler {
             RpcResp<?> rpcResp = rpcRespFuture.get();
             checkRpcResp(rpcReq, rpcResp);
             return rpcResp.getData();
-        } catch (RpcException e) {
-            System.out.println("RPC出现异常:" + e.getMessage() + StrUtil.TAB + "可以考虑重试，或尝试其他服务");
-            return null;
         } catch (Exception e) {
-            log.error("未知严重异常: {}", e.getMessage());
+            log.error("RPC出现异常: {}", e.getMessage());
             throw new RuntimeException(e);
         }
     }
