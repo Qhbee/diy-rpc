@@ -86,24 +86,40 @@ public class ServiceProxy<IF> implements InvocationHandler {
     @Override
     @SuppressWarnings("RedundantThrows")
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        RpcReq rpcReq = RpcReq.builder()
-            .reqId(IdUtil.fastSimpleUUID())
-            .interfaceName(method.getDeclaringClass().getCanonicalName())
-            .methodName(method.getName())
-            .params(args)
-            .paramTypes(method.getParameterTypes())
-            .group(serviceGroup)
-            .version(serviceVersion)
-            .build();
+        try {
+            return doRpcAndGetResult(method, args);
+        } catch (Exception e) {
+            // 暂时不希望终止 main 线程
+            System.out.println("未知严重异常：" + e.getMessage());
+            return null;
+        }
+    }
 
+    /**
+     * 构建 RpcReq
+     */
+    private RpcReq buildRpcReq(Method method, Object[] args) {
+        return RpcReq.builder()
+                .reqId(IdUtil.fastSimpleUUID())
+                .interfaceName(method.getDeclaringClass().getCanonicalName())
+                .methodName(method.getName())
+                .params(args)
+                .paramTypes(method.getParameterTypes())
+                .group(serviceGroup)
+                .version(serviceVersion)
+                .build();
+    }
+
+    /**
+     * 发送请求并处理响应，返回结果数据
+     */
+    private Object doRpcAndGetResult(Method method, Object[] args) {
+        RpcReq rpcReq = buildRpcReq(method, args);
         try {
             Future<RpcResp<?>> rpcRespFuture = rpcClient.callRpc(rpcReq);
             RpcResp<?> rpcResp = rpcRespFuture.get();
-
-            check(rpcReq, rpcResp);
-
+            checkRpcResp(rpcReq, rpcResp);
             return rpcResp.getData();
-
         } catch (RpcException e) {
             System.out.println("RPC出现异常:" + e.getMessage() + StrUtil.TAB + "可以考虑重试，或尝试其他服务");
             return null;
@@ -113,7 +129,10 @@ public class ServiceProxy<IF> implements InvocationHandler {
         }
     }
 
-    private void check(RpcReq rpcReq, RpcResp<?> rpcResp) {
+    /**
+     * 检查 RpcResp
+     */
+    private void checkRpcResp(RpcReq rpcReq, RpcResp<?> rpcResp) {
         if (Objects.isNull(rpcResp)) {
             throw new RpcException("rpcResp为空");
         }
