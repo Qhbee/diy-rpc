@@ -66,6 +66,8 @@ public class ServiceRegistrationZkClient {
         }
 
         if (client.checkExists().forPath(path) != null) {
+            // 即使存在也要在本地记录上，确保关闭时可以删除，因为可能是上次运行时创建的但没有删除
+            serviceEndpointPathSet.add(path);
             log.debug("该节点已存在: {}", path);
             return;
         }

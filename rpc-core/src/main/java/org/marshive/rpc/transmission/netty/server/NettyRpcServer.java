@@ -23,6 +23,7 @@ import org.marshive.rpc.registry.impl.ZkServiceRegistration;
 import org.marshive.rpc.transmission.RpcServer;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcDecoder;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
+import org.marshive.rpc.util.ShutdownHookUtil;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -57,6 +58,8 @@ public class NettyRpcServer implements RpcServer {
 
     @Override
     public void start() {
+        // 注册关闭钩子
+        ShutdownHookUtil.clearAll();
         EventLoopGroup bossGroup = new NioEventLoopGroup();
         EventLoopGroup workerGroup = new NioEventLoopGroup();
 
