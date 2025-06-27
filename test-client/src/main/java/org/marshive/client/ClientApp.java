@@ -10,6 +10,8 @@ import org.marshive.client.util.ProxyUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * @author Qhbee
@@ -51,7 +53,7 @@ public class ClientApp {
 
     private static void userMenu() {
         while (true) {
-            System.out.println("\n用户服务: 1-普通 2-vip1 3-vip2 4-admin1 5-admin2 0-返回 -1-退出");
+            System.out.println("\n用户服务: 1-普通 2-vip 3-超级vip 4-管理员 5-超级管理员 6-测试对普通限流 0-返回 -1-退出");
             int userType = nextInt();
             if (userType == 0) { return; }
             if (userType == -1) { running = false; return; }
@@ -72,6 +74,17 @@ public class ClientApp {
                 case 5:
                     userService = ProxyUtil.getProxy(UserService.class, "admin", "2.0.0");
                     break;
+                case 6:
+                    userService = ProxyUtil.getProxy(UserService.class);
+                    ExecutorService executorService = Executors.newFixedThreadPool(20);
+                    for (int i = 0; i < 20; i++) {
+                        executorService.execute(() -> {
+                            User user = userService.getUser(0L);
+                            System.out.println(user);
+                        });
+                    }
+                    System.out.println("限流测试结束");
+                    continue;
                 default:
                     System.out.println("无效选择");
                     continue;
