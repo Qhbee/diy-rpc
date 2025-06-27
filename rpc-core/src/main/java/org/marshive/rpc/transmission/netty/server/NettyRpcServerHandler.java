@@ -15,7 +15,6 @@ import org.marshive.rpc.enums.SerializationType;
 import org.marshive.rpc.enums.VersionType;
 import org.marshive.rpc.exception.RpcException;
 import org.marshive.rpc.handler.RpcHandler;
-import org.marshive.rpc.provider.ServiceProvider;
 
 /**
  * @author qhbee
@@ -24,8 +23,8 @@ import org.marshive.rpc.provider.ServiceProvider;
 public class NettyRpcServerHandler extends SimpleChannelInboundHandler<RpcMsg> {
     private final RpcHandler rpcHandler;
 
-    public NettyRpcServerHandler(ServiceProvider serviceProvider) {
-        this.rpcHandler = new RpcHandler(serviceProvider);
+    public NettyRpcServerHandler(RpcHandler rpcHandler) {
+        this.rpcHandler = rpcHandler;
     }
 
     @Override

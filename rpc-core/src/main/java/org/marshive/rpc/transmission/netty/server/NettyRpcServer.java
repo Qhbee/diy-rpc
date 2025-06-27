@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.config.RpcServiceConfig;
 import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.factory.SingletonFactory;
+import org.marshive.rpc.handler.RpcHandler;
 import org.marshive.rpc.provider.ServiceProvider;
 import org.marshive.rpc.provider.impl.SimpleServiceProvider;
 import org.marshive.rpc.registry.ServiceRegistration;
@@ -37,6 +38,7 @@ import java.util.concurrent.TimeUnit;
 public class NettyRpcServer implements RpcServer {
     private final int port;
 
+    private final RpcHandler rpcHandler;
     private final ServiceProvider serviceProvider;
     // 服务注册
     private final ServiceRegistration serviceRegistration;
@@ -53,6 +55,7 @@ public class NettyRpcServer implements RpcServer {
     public NettyRpcServer(int port, ServiceRegistration serviceRegistration) {
         this.port = port;
         this.serviceProvider = SingletonFactory.getInstance(SimpleServiceProvider.class);
+        this.rpcHandler = new RpcHandler(serviceProvider);
         this.serviceRegistration = serviceRegistration;
     }
 
@@ -77,7 +80,9 @@ public class NettyRpcServer implements RpcServer {
                             channel.pipeline().addLast(new IdleStateHandler(30, 0, 0, TimeUnit.SECONDS));
                             channel.pipeline().addLast(new NettyRpcDecoder());
                             channel.pipeline().addLast(new NettyRpcEncoder());
-                            channel.pipeline().addLast(new NettyRpcServerHandler(serviceProvider));
+                            // Netty 的 Handler 默认是每个 Channel 一个实例，除非提前 new 一次并复用，或者加 @ChannelHandler.Sharable 注解。
+                            // 所以成员变量也不天然是单例，很可能是和 Channel 相关的状态变量，注意线程安全问题
+                            channel.pipeline().addLast(new NettyRpcServerHandler(rpcHandler));
                         }
                     });
 
