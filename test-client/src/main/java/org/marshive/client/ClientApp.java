@@ -20,6 +20,7 @@ public class ClientApp {
 
     public static void main(String[] args) {
         System.out.println("客户端启动");
+        // TODO：目前是懒加载，感觉可以改为一启动就连接 zk 和服务端
         while (running) {
             mainMenu();
         }
