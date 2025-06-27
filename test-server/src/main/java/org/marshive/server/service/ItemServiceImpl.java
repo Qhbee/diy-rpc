@@ -15,7 +15,8 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public Item getItem(Long id) {
-        return ItemData.get(id);
+        throw new UnsupportedOperationException();
+        // return ItemData.get(id);
     }
 
     @Override
