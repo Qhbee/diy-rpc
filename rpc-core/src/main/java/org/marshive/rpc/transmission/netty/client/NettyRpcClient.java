@@ -42,6 +42,7 @@ public class NettyRpcClient implements RpcClient {
     private final RpcFutureTracker rpcFutureTracker;
     // 服务端 bootstrap 作为全局变量比较合适，后续RPC时建立新连接、分配连接有用
     private final Bootstrap bootstrap;
+    private final NettyChannelPool channelPool;
 
     // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public NettyRpcClient() {
@@ -52,6 +53,7 @@ public class NettyRpcClient implements RpcClient {
         this.serviceDiscovery = serviceDiscovery;
         this.rpcFutureTracker = SingletonFactory.getInstance(RpcFutureTracker.class);
         this.bootstrap = createBootstrap();
+        this.channelPool = SingletonFactory.getInstance(NettyChannelPool.class);
     }
 
     private Bootstrap createBootstrap() {
@@ -80,15 +82,12 @@ public class NettyRpcClient implements RpcClient {
         CompletableFuture<RpcResp<?>> respFuture = new CompletableFuture<>();
         rpcFutureTracker.put(req.getReqId(), respFuture);
 
-        // 服务发现，查找服务的 ip 和 port
+        // 服务发现，查找服务的套接字地址
         InetSocketAddress socketAddress = serviceDiscovery.lookUpService(req.rpcServiceName());
-        String host = socketAddress.getAddress().getHostAddress();
-        int port = socketAddress.getPort();
-        ChannelFuture channelFuture = bootstrap.connect(host, port).sync();
+        Channel channel = channelPool.get(socketAddress, () -> connect(socketAddress));
 
         log.info("netty连接成功，开始rpc");
 
-        Channel channel = channelFuture.channel();
         RpcMsg rpcMsg = RpcMsg.builder()
                 .version(VersionType.VERSION_1)
                 .serializationType(SerializationType.KRYO)
@@ -104,10 +103,16 @@ public class NettyRpcClient implements RpcClient {
                     }
                 });
 
-        // TODO: channel 复用，目前一个 channel 只能用于一次 RPC
-        //      （ channel 复用才可能粘包，所以目前本来就不会粘包，可能的半包也被协议解决了）
-
         // 直接返回 respFuture，让调用方自行处理
         return respFuture;
+    }
+
+    private Channel connect(InetSocketAddress socketAddress) {
+        try {
+            return bootstrap.connect(socketAddress).sync().channel();
+        } catch (InterruptedException e) {
+            log.error("netty连接服务端失败", e);
+            throw new RuntimeException(e);
+        }
     }
 }
