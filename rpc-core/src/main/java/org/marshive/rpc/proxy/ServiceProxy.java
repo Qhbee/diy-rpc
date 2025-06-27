@@ -3,6 +3,7 @@ package org.marshive.rpc.proxy;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.github.rholder.retry.*;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.annotation.Retry;
 import org.marshive.rpc.dto.RpcReq;
@@ -107,6 +108,16 @@ public class ServiceProxy<IF> implements InvocationHandler {
             return doRpcAndGetResult(method, args);
         }
         Retryer<Object> retryer = RetryerBuilder.newBuilder()
+                .withRetryListener(new RetryListener() {
+                    @Override
+                    public <V> void onRetry(Attempt<V> attempt) {
+                        if (attempt.hasException()) {
+                            log.warn("方法 [{}] 第 {} 次尝试，异常：{}", method.getName(), attempt.getAttemptNumber(), attempt.getExceptionCause().toString(), attempt.getExceptionCause());
+                        } else {
+                            log.warn("方法 [{}] 第 {} 次尝试，无异常", method.getName(), attempt.getAttemptNumber());
+                        }
+                    }
+                })
                 .withStopStrategy(StopStrategies.stopAfterAttempt(retry.maxAttempts()))
                 .withWaitStrategy(WaitStrategies.fixedWait(retry.delay(), TimeUnit.MILLISECONDS))
                 .retryIfExceptionOfType(retry.value())
@@ -117,17 +128,13 @@ public class ServiceProxy<IF> implements InvocationHandler {
     /**
      * 发送请求并处理响应，返回结果数据
      */
+    @SneakyThrows
     private Object doRpcAndGetResult(Method method, Object[] args) {
         RpcReq rpcReq = buildRpcReq(method, args);
-        try {
-            Future<RpcResp<?>> rpcRespFuture = rpcClient.callRpc(rpcReq);
-            RpcResp<?> rpcResp = rpcRespFuture.get();
-            checkRpcResp(rpcReq, rpcResp);
-            return rpcResp.getData();
-        } catch (Exception e) {
-            log.error("RPC出现异常: {}", e.getMessage());
-            throw new RuntimeException(e);
-        }
+        Future<RpcResp<?>> rpcRespFuture = rpcClient.callRpc(rpcReq);
+        RpcResp<?> rpcResp = rpcRespFuture.get();
+        checkRpcResp(rpcReq, rpcResp);
+        return rpcResp.getData();
     }
 
     /**
