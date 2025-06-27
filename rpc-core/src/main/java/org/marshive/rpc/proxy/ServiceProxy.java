@@ -96,21 +96,6 @@ public class ServiceProxy<IF> implements InvocationHandler {
     }
 
     /**
-     * 构建 RpcReq
-     */
-    private RpcReq buildRpcReq(Method method, Object[] args) {
-        return RpcReq.builder()
-                .reqId(IdUtil.fastSimpleUUID())
-                .interfaceName(method.getDeclaringClass().getCanonicalName())
-                .methodName(method.getName())
-                .params(args)
-                .paramTypes(method.getParameterTypes())
-                .group(serviceGroup)
-                .version(serviceVersion)
-                .build();
-    }
-
-    /**
      * 发送请求并处理响应，返回结果数据
      */
     private Object doRpcAndGetResult(Method method, Object[] args) {
@@ -127,6 +112,21 @@ public class ServiceProxy<IF> implements InvocationHandler {
             log.error("未知严重异常: {}", e.getMessage());
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * 构建 RpcReq
+     */
+    private RpcReq buildRpcReq(Method method, Object[] args) {
+        return RpcReq.builder()
+                .reqId(IdUtil.fastSimpleUUID())
+                .interfaceName(method.getDeclaringClass().getCanonicalName())
+                .methodName(method.getName())
+                .params(args)
+                .paramTypes(method.getParameterTypes())
+                .group(serviceGroup)
+                .version(serviceVersion)
+                .build();
     }
 
     /**
