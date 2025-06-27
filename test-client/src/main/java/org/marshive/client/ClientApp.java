@@ -23,6 +23,7 @@ public class ClientApp {
         while (running) {
             mainMenu();
         }
+        // TODO: 关闭未释放资源，和 zk 连接，还有和服务端的 channel
         System.out.println("客户端关闭");
     }
 
