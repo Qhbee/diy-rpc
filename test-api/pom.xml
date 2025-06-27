@@ -9,4 +9,11 @@
 
     <artifactId>test-api</artifactId>
     <packaging>jar</packaging>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.marshive</groupId>
+            <artifactId>rpc-core</artifactId>
+        </dependency>
+    </dependencies>
 </project>
