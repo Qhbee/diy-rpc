@@ -26,6 +26,7 @@
     <netty.version>4.1.121.Final</netty.version>
     <kryo.version>4.0.2</kryo.version>
     <retry.version>2.0.0</retry.version>
+    <guava.version>33.4.0-jre</guava.version>
   </properties>
 
   <dependencies>
@@ -96,6 +97,11 @@
         <groupId>com.github.rholder</groupId>
         <artifactId>guava-retrying</artifactId>
         <version>${retry.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.google.guava</groupId>
+        <artifactId>guava</artifactId>
+        <version>${guava.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
