@@ -82,7 +82,6 @@ public class NettyRpcServerHandler extends SimpleChannelInboundHandler<RpcMsg> {
 
         // 超过指定时间内没有进行读操作，触发“读空闲”事件
         boolean needCloseChannel = isReaderIdle(evt);
-
         if (!needCloseChannel) {
             super.userEventTriggered(ctx, evt);
             log.debug("该事件无需处理");

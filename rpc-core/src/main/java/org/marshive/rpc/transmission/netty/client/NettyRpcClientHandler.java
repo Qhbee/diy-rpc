@@ -48,6 +48,7 @@ public class NettyRpcClientHandler extends SimpleChannelInboundHandler<RpcMsg> {
     public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
         log.info("客户端触发了事件");
 
+        // 超过指定时间内没有进行读操作，触发“读空闲”事件
         boolean needSendHeartbeat = isWriterIdle(evt) ;
         if (!needSendHeartbeat) {
             super.userEventTriggered(ctx, evt);
