@@ -68,7 +68,7 @@ public class NettyRpcDecoder extends LengthFieldBasedFrameDecoder {
      */
     @Override
     protected Object decode(ChannelHandlerContext ctx, ByteBuf in) throws Exception {
-        log.debug("准备解码 RpcMsg，字节长度: {}", in.readableBytes());
+        log.debug("缓冲区接收到字节流，准备分帧，字节长度: {}", in.readableBytes());
 
         // 根据协议里的“长度字段”自动从字节流中切分出一帧（frame），每次 super.decode 返回的就是一帧完整的消息数据（ByteBuf）。
         ByteBuf frame = (ByteBuf) super.decode(ctx, in);
@@ -77,6 +77,7 @@ public class NettyRpcDecoder extends LengthFieldBasedFrameDecoder {
     }
 
     private Object decodeFrame(ByteBuf frame) {
+        log.debug("准备解码 RpcMsg，字节长度: {}", frame.readableBytes());
         readAndCheckMagicCode(frame);
 
         byte versionCode = frame.readByte();
