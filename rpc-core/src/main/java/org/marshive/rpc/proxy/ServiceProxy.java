@@ -107,6 +107,11 @@ public class ServiceProxy<IF> implements InvocationHandler {
 
     /**
      * 处理异步逻辑，如果方法有@Async注解则异步执行
+     * <pre>
+     * 支持以下返回类型：
+     * - Future<T> 及其子类：直接异步执行
+     * - void：自动包装为Future <Void> 并异步执行
+     * </pre>
      */
     private Object doInvokeWithAsync(Method method, Object[] args) throws Exception {
         Async async = method.getAnnotation(Async.class);
@@ -115,8 +120,12 @@ public class ServiceProxy<IF> implements InvocationHandler {
         }
 
         // 检查返回类型
-        if (!Future.class.isAssignableFrom(method.getReturnType())) {
-            throw new IllegalStateException("加了@Async的方法必须返回Future类型，当前返回类型: " + method.getReturnType().getSimpleName());
+        Class<?> returnType = method.getReturnType();
+        if (returnType == void.class) {
+            // void方法，给出建议但不抛异常
+            log.warn("方法 [{}] 返回 void 类型，建议改为 Future<Void> 以获得更好的异步体验", method.getName());
+        } else if (!Future.class.isAssignableFrom(returnType)) {
+            throw new IllegalStateException("加了 @Async 的方法必须返回 Future 类型，当前返回类型: " + returnType.getSimpleName() + "。建议改为 Future 类型");
         }
 
         // 获取线程池
@@ -124,13 +133,24 @@ public class ServiceProxy<IF> implements InvocationHandler {
         if (StrUtil.isBlank(executorName)) {
             executorName = "default";
         }
-        ExecutorService executor = ThreadPoolUtil.createIoIntensiveThreadPool(executorName);
+        
+        ExecutorService executor;
+        switch (async.poolType()) {
+            case CPU_INTENSIVE:
+                executor = ThreadPoolUtil.getOrCreateCpuIntensiveThreadPool(executorName);
+                break;
+            case IO_INTENSIVE:
+            default:
+                executor = ThreadPoolUtil.getOrCreateIoIntensiveThreadPool(executorName);
+                break;
+        }
 
-        log.debug("方法 [{}] 异步执行，线程池: {}", method.getName(), executorName);
+        log.debug("方法 [{}] 异步执行，线程池: {} (类型: {})", method.getName(), executorName, async.poolType());
 
         // 异步执行（包含熔断和重试逻辑）
         return executor.submit(() -> {
             try {
+                // 如果是 void 方法，返回 null（Future<Void>的预期值）
                 return doInvokeWithBreaker(method, args);
             } catch (Exception e) {
                 log.error("异步执行方法 [{}] 失败", method.getName(), e);
