@@ -5,7 +5,10 @@ import cn.hutool.core.util.StrUtil;
 import com.github.rholder.retry.*;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.marshive.rpc.annotation.Breaker;
 import org.marshive.rpc.annotation.Retry;
+import org.marshive.rpc.breaker.CircuitBreaker;
+import org.marshive.rpc.breaker.CircuitBreakerManager;
 import org.marshive.rpc.dto.RpcReq;
 import org.marshive.rpc.dto.RpcResp;
 import org.marshive.rpc.enums.RpcRespStatus;
@@ -91,11 +94,42 @@ public class ServiceProxy<IF> implements InvocationHandler {
     @SuppressWarnings("RedundantThrows")
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         try {
-            return doInvokeWithRetry(method, args);
+            return doInvokeWithBreaker(method, args);
         } catch (Exception e) {
             // 暂时不希望终止 main 线程
             System.out.println("RPC出现未知严重异常：" + e.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * 处理熔断逻辑，如果方法有@Breaker注解则进行熔断保护
+     */
+    private Object doInvokeWithBreaker(Method method, Object[] args) throws Exception {
+        Breaker breaker = method.getAnnotation(Breaker.class);
+        if (breaker == null) {
+            return doInvokeWithRetry(method, args);
+        }
+
+        CircuitBreaker circuitBreaker = CircuitBreakerManager.get(method, breaker);
+
+        // 检查是否允许请求
+        if (!circuitBreaker.isAllowed()) {
+            log.warn("方法 [{}] 熔断中，拒绝请求", method.getName());
+            throw new RpcException("服务熔断中，请稍后重试");
+        }
+
+        try {
+            // 执行实际请求（包含重试逻辑）
+            Object result = doInvokeWithRetry(method, args);
+            // 记录成功（不计入重试内部的失败）
+            circuitBreaker.success();
+            return result;
+        } catch (Exception e) {
+            // 记录失败
+            circuitBreaker.fail();
+            log.warn("方法 [{}] 执行失败，熔断器记录失败", method.getName());
+            throw e;
         }
     }
 
