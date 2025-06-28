@@ -1,5 +1,6 @@
 package org.marshive.api;
 
+import org.marshive.rpc.annotation.Breaker;
 import org.marshive.rpc.annotation.Retry;
 
 import java.util.List;
@@ -9,7 +10,8 @@ import java.util.List;
  */
 public interface ItemService {
 
-    @Retry(maxAttempts = 5, delay = 1000)
+    @Retry(maxAttempts = 5)
+    @Breaker(failThreshold = 3, windowTime = 30000)
     Item getItem(Long id);
 
     List<Item> getItemsByIds(List<Long> ids);
