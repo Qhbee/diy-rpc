@@ -25,6 +25,8 @@
     <curator.version>4.2.0</curator.version>
     <netty.version>4.1.121.Final</netty.version>
     <kryo.version>4.0.2</kryo.version>
+    <hessian.version>4.0.66</hessian.version>
+    <protostuff.version>1.7.2</protostuff.version>
     <retry.version>2.0.0</retry.version>
     <guava.version>33.4.0-jre</guava.version>
   </properties>
@@ -92,6 +94,21 @@
         <groupId>com.esotericsoftware</groupId>
         <artifactId>kryo</artifactId>
         <version>${kryo.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.caucho</groupId>
+        <artifactId>hessian</artifactId>
+        <version>${hessian.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.protostuff</groupId>
+        <artifactId>protostuff-core</artifactId>
+        <version>${protostuff.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.protostuff</groupId>
+        <artifactId>protostuff-runtime</artifactId>
+        <version>${protostuff.version}</version>
       </dependency>
       <dependency>
         <groupId>com.github.rholder</groupId>
