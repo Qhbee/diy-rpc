@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.github.rholder.retry.*;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.marshive.rpc.annotation.Async;
 import org.marshive.rpc.annotation.Breaker;
 import org.marshive.rpc.annotation.Retry;
 import org.marshive.rpc.breaker.CircuitBreaker;
@@ -14,11 +15,13 @@ import org.marshive.rpc.dto.RpcResp;
 import org.marshive.rpc.enums.RpcRespStatus;
 import org.marshive.rpc.exception.RpcException;
 import org.marshive.rpc.transmission.RpcClient;
+import org.marshive.rpc.util.ThreadPoolUtil;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
@@ -94,12 +97,46 @@ public class ServiceProxy<IF> implements InvocationHandler {
     @SuppressWarnings("RedundantThrows")
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         try {
-            return doInvokeWithBreaker(method, args);
+            return doInvokeWithAsync(method, args);
         } catch (Exception e) {
             // 暂时不希望终止 main 线程
             System.out.println("RPC出现未知严重异常：" + e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * 处理异步逻辑，如果方法有@Async注解则异步执行
+     */
+    private Object doInvokeWithAsync(Method method, Object[] args) throws Exception {
+        Async async = method.getAnnotation(Async.class);
+        if (async == null) {
+            return doInvokeWithBreaker(method, args);
+        }
+
+        // 检查返回类型
+        if (!Future.class.isAssignableFrom(method.getReturnType())) {
+            throw new IllegalStateException("加了@Async的方法必须返回Future类型，当前返回类型: " + method.getReturnType().getSimpleName());
+        }
+
+        // 获取线程池
+        String executorName = async.executor();
+        if (StrUtil.isBlank(executorName)) {
+            executorName = "default";
+        }
+        ExecutorService executor = ThreadPoolUtil.createIoIntensiveThreadPool(executorName);
+
+        log.debug("方法 [{}] 异步执行，线程池: {}", method.getName(), executorName);
+
+        // 异步执行（包含熔断和重试逻辑）
+        return executor.submit(() -> {
+            try {
+                return doInvokeWithBreaker(method, args);
+            } catch (Exception e) {
+                log.error("异步执行方法 [{}] 失败", method.getName(), e);
+                throw new RuntimeException(e);
+            }
+        });
     }
 
     /**
