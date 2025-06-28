@@ -108,7 +108,7 @@ public class ServiceProxy<IF> implements InvocationHandler {
     private Object doInvokeWithBreaker(Method method, Object[] args) throws Exception {
         Breaker breaker = method.getAnnotation(Breaker.class);
         if (breaker == null) {
-            return doInvokeWithRetry(method, args);
+            return doInvokeWithRetry(method, args, null);
         }
 
         CircuitBreaker circuitBreaker = CircuitBreakerManager.get(method, breaker);
@@ -120,15 +120,15 @@ public class ServiceProxy<IF> implements InvocationHandler {
         }
 
         try {
-            // 执行实际请求（包含重试逻辑）
-            Object result = doInvokeWithRetry(method, args);
-            // 记录成功（不计入重试内部的失败）
+            // 执行实际请求（包含重试逻辑），传入熔断器（计入重试内部的失败）
+            Object result = doInvokeWithRetry(method, args, circuitBreaker);
+            // 记录成功
             circuitBreaker.success();
+            log.debug("熔断器记录方法 [{}] 执行成功", method.getName());
             return result;
         } catch (Exception e) {
-            // 记录失败
-            circuitBreaker.fail();
-            log.warn("方法 [{}] 执行失败，熔断器记录失败", method.getName());
+            // 注意：这里不需要再调用 circuitBreaker.fail()，因为重试过程中已经记录了
+            log.warn("方法 [{}] 执行失败，异常：{}", method.getName(), e.getMessage());
             throw e;
         }
     }
@@ -136,17 +136,25 @@ public class ServiceProxy<IF> implements InvocationHandler {
     /**
      * 处理重试逻辑，如果方法有@Retry注解则自动重试，否则直接请求
      */
-    private Object doInvokeWithRetry(Method method, Object[] args) throws Exception {
+    private Object doInvokeWithRetry(Method method, Object[] args, CircuitBreaker circuitBreaker) throws Exception {
         Retry retry = method.getAnnotation(Retry.class);
         if (retry == null) {
             return doRpcAndGetResult(method, args);
         }
+
+        log.debug("方法 [{}] 有重试逻辑，最大尝试次数：{}", method.getName(), retry.maxAttempts());
+
         Retryer<Object> retryer = RetryerBuilder.newBuilder()
                 .withRetryListener(new RetryListener() {
                     @Override
                     public <V> void onRetry(Attempt<V> attempt) {
                         if (attempt.hasException()) {
                             log.warn("方法 [{}] 第 {} 次尝试，异常：{}", method.getName(), attempt.getAttemptNumber(), attempt.getExceptionCause().toString(), attempt.getExceptionCause());
+                            // 每次尝试失败都记录到熔断器
+                            if (circuitBreaker != null) {
+                                circuitBreaker.fail();
+                                log.debug("熔断器记录方法 [{}] 执行失败", method.getName());
+                            }
                         } else {
                             log.warn("方法 [{}] 第 {} 次尝试，无异常", method.getName(), attempt.getAttemptNumber());
                         }
@@ -156,7 +164,13 @@ public class ServiceProxy<IF> implements InvocationHandler {
                 .withWaitStrategy(WaitStrategies.fixedWait(retry.delay(), TimeUnit.MILLISECONDS))
                 .retryIfExceptionOfType(retry.value())
                 .build();
-        return retryer.call(() -> doRpcAndGetResult(method, args));
+
+        try {
+            return retryer.call(() -> doRpcAndGetResult(method, args));
+        } catch (Exception e) {
+            log.warn("方法 [{}] 重试失败，达到最大重试次数，最终异常：{}", method.getName(), e.getMessage());
+            throw e;
+        }
     }
 
     /**
@@ -203,3 +217,4 @@ public class ServiceProxy<IF> implements InvocationHandler {
         }
     }
 }
+
