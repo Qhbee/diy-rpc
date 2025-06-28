@@ -68,7 +68,7 @@ public class NettyRpcServer implements RpcServer {
 
         try {
             // 服务端 bootstrap 可以作为局部变量，目前只在start方法中使用一次，使用完就可以被垃圾回收
-            // TODO 如果后续添加更多功能，比如重启、动态调整配置、获取状态信息等，可以考虑设置为全局变量
+            // TODO: 如果后续添加更多功能，比如重启、动态调整配置、获取状态信息等，可以考虑设置为全局变量
             ServerBootstrap bootstrap = new ServerBootstrap();
             bootstrap.group(bossGroup, workerGroup)
                     .channel(NioServerSocketChannel.class)
@@ -92,6 +92,7 @@ public class NettyRpcServer implements RpcServer {
         } catch (InterruptedException e) {
             log.error("rpc服务端异常", e);
         } finally {
+            // TODO: 这里的 finally 强制关闭 JVM 时不一定会执行，可能需要放进 ShutdownHookUtil 里
             bossGroup.shutdownGracefully();
             workerGroup.shutdownGracefully();
         }
