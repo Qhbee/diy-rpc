@@ -65,6 +65,11 @@ public class NettyRpcDecoder extends LengthFieldBasedFrameDecoder {
      * protected 只允许子类重写，本包和子类访问，防止外部误用，保证框架的封装性和安全性。
      * 只需继承并实现（重写）这两个方法即可，外部代码不应该直接调用，所以不需要 public。
      * 只要把自定义的 Handler/Encoder/Decoder 加入 pipeline，Netty 会自动调用 encode/decode，无需关心调用细节。
+     *
+     * @param ctx Channel 上下文，包含 Channel 相关信息
+     * @param in 输入缓冲区，与当前 Channel 绑定，包含从 Channel 接收到的原始字节数据
+     * @return 解码后的 RpcMsg 对象，如果数据不足则返回 null
+     * @throws Exception 解码过程中的异常
      */
     @Override
     protected Object decode(ChannelHandlerContext ctx, ByteBuf in) throws Exception {

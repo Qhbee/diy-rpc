@@ -35,9 +35,16 @@ public class NettyRpcEncoder extends MessageToByteEncoder<RpcMsg> {
      * protected 只允许子类重写，本包和子类访问，防止外部误用，保证框架的封装性和安全性。
      * 只需继承并实现（重写）这两个方法即可，外部代码不应该直接调用，所以不需要 public。
      * 只要把自定义的 Handler/Encoder/Decoder 加入 pipeline，Netty 会自动调用 encode/decode，无需关心调用细节。
+     * 
+     * @param ctx Channel 上下文，包含 Channel 相关信息
+     * @param rpcMsg 要编码的 RPC 消息对象
+     * @param out 输出缓冲区，与当前 Channel 绑定，写入的数据会自动发送到 Channel
      */
     @Override
     protected void encode(ChannelHandlerContext ctx, RpcMsg rpcMsg, ByteBuf out) throws Exception {
+        // 注意：每次调用 encode 方法时，Netty 都会为每个 RpcMsg 单独调用一次
+        // 所以这里处理的是一个 RpcMsg，不会出现"同时来了几个 RpcMsg"的情况
+        // 如果有多个 RpcMsg 需要发送，Netty 会逐个调用 encode 方法
         log.debug("准备编码 RpcMsg，字节长度: {}", out.writableBytes());
 
         out.writeBytes(RpcConstant.RPC_MSG_MAGIC_CODE);
