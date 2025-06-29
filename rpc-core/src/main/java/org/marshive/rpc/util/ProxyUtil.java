@@ -1,4 +1,4 @@
-package org.marshive.client.util;
+package org.marshive.rpc.util;
 
 import org.marshive.rpc.proxy.ServiceProxy;
 import org.marshive.rpc.transmission.RpcClient;

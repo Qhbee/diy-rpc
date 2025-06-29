@@ -5,7 +5,7 @@ import org.marshive.api.Item;
 import org.marshive.api.ItemService;
 import org.marshive.api.User;
 import org.marshive.api.UserService;
-import org.marshive.client.util.ProxyUtil;
+import org.marshive.rpc.util.ProxyUtil;
 
 import java.util.ArrayList;
 import java.util.List;
