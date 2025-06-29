@@ -1,11 +1,14 @@
 package org.marshive.server.service;
 
+import lombok.SneakyThrows;
 import org.marshive.api.Item;
 import org.marshive.api.ItemService;
 import org.marshive.server.data.ItemData;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
 /**
@@ -20,8 +23,17 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    @SneakyThrows
     public List<Item> getItemsByIds(List<Long> ids) {
+        // 模拟网络延迟
+        Thread.sleep(1000);
         return ids.stream().map(ItemData::get).filter(Objects::nonNull).collect(Collectors.toList());
+    }
+
+    @Override
+    public Future<List<Item>> getItemsByIdsAsyncForClient(List<Long> ids) {
+        // return CompletableFuture.supplyAsync(() -> getItemsByIds(ids));
+        return CompletableFuture.completedFuture(getItemsByIds(ids));
     }
 
     @Override

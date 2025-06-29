@@ -1,9 +1,11 @@
 package org.marshive.api;
 
+import org.marshive.rpc.annotation.Async;
 import org.marshive.rpc.annotation.Breaker;
 import org.marshive.rpc.annotation.Retry;
 
 import java.util.List;
+import java.util.concurrent.Future;
 
 /**
  * @author Qhbee
@@ -14,7 +16,11 @@ public interface ItemService {
     @Breaker(failThreshold = 3, windowTime = 30000)
     Item getItem(Long id);
 
+    @Async
     List<Item> getItemsByIds(List<Long> ids);
+
+    @Async(executor = "item-pool")
+    Future<List<Item>> getItemsByIdsAsyncForClient(List<Long> ids);
 
     List<Item> getByName(String name);
 

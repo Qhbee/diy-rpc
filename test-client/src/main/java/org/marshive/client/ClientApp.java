@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Scanner;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * @author Qhbee
@@ -107,7 +108,7 @@ public class ClientApp {
     private static void itemMenu() {
         ItemService itemService = ProxyUtil.getProxy(ItemService.class);
         while (true) {
-            System.out.println("\n商品服务: 1-查单个 2-查多个 3-按名称查 4-条件查 5-新增 6-修改 7-删除 0-返回 -1-退出");
+            System.out.println("\n商品服务: 1-查单个 2-查多个 3-按名称查 4-条件查 5-新增 6-修改 7-删除 8-异步查多个 0-返回 -1-退出");
             int op = nextInt();
             if (op == 0) { return; }
             if (op == -1) { running = false; return; }
@@ -132,6 +133,9 @@ public class ClientApp {
                     break;
                 case 7:
                     handleDeleteItem(itemService);
+                    break;
+                case 8:
+                    handleGetItemsByIdsAsync(itemService);
                     break;
                 default:
                     System.out.println("无效操作");
@@ -251,6 +255,41 @@ public class ClientApp {
         if (delId == -1) { running = false; return; }
         boolean delRes = itemService.deleteItem(delId);
         System.out.println("删除结果: " + delRes);
+    }
+
+    private static void handleGetItemsByIdsAsync(ItemService itemService) {
+        System.out.println("请输入商品id列表（英文逗号分隔），0返回，-1退出:");
+        SCANNER.nextLine();
+        String getLine = SCANNER.nextLine();
+        if ("0".equals(getLine.trim())) { return; }
+        if ("-1".equals(getLine.trim())) { running = false; return; }
+        String[] parts = getLine.split(StrUtil.COMMA);
+        List<Long> ids = new ArrayList<>();
+        for (String part : parts) {
+            try { ids.add(Long.parseLong(part.trim())); } catch (Exception ignored) {}
+        }
+        
+        System.out.println("开始异步查询...");
+        long startTime = System.currentTimeMillis();
+        
+        try {
+            // 调用异步方法
+            Future<List<Item>> future = itemService.getItemsByIdsAsyncForClient(ids);
+            
+            System.out.println("异步查询已提交，等待结果...");
+            
+            // 等待结果，设置5秒超时
+            List<Item> items = future.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            
+            long endTime = System.currentTimeMillis();
+            System.out.println("异步查询完成，耗时: " + (endTime - startTime) + "ms");
+            System.out.println("查询结果: " + items);
+            
+        } catch (java.util.concurrent.TimeoutException e) {
+            System.out.println("异步查询超时（5秒）");
+        } catch (Exception e) {
+            System.out.println("异步查询失败: " + e.getMessage());
+        }
     }
 
     private static int nextInt() {
