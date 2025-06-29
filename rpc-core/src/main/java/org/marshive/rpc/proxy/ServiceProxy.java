@@ -150,8 +150,27 @@ public class ServiceProxy<IF> implements InvocationHandler {
         // 异步执行（包含熔断和重试逻辑）
         return executor.submit(() -> {
             try {
-                // 如果是 void 方法，返回 null（Future<Void>的预期值）
-                return doInvokeWithBreaker(method, args);
+                if (returnType == void.class) {
+                    // void 方法，包装为 Future<Void>
+                    doInvokeWithBreaker(method, args);
+                    // Future<Void> 的预期值
+                    return null;
+                } else {
+                    // 返回 Future 类型的方法，需要特殊处理
+                    // 先同步执行获取 Future 对象，然后在异步线程中等待结果
+                    Object futureResult = doInvokeWithBreaker(method, args);
+                    
+                    // 如果返回的是 Future ，需要等待其完成并返回结果
+                    if (futureResult instanceof Future) {
+                        Future<?> future = (Future<?>) futureResult;
+                        // 等待 Future 完成并返回结果
+                        return future.get();
+                    } else {
+                        // 如果不是 Future ，直接返回（这种情况理论上不应该发生）
+                        log.warn("方法 [{}] 声明返回 Future 但实际返回: {}", method.getName(), futureResult.getClass().getSimpleName());
+                        return futureResult;
+                    }
+                }
             } catch (Exception e) {
                 log.error("异步执行方法 [{}] 失败", method.getName(), e);
                 throw new RuntimeException(e);
