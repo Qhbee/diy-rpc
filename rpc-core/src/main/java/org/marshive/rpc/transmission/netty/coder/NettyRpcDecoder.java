@@ -71,7 +71,19 @@ public class NettyRpcDecoder extends LengthFieldBasedFrameDecoder {
         log.debug("缓冲区接收到字节流，准备分帧，字节长度: {}", in.readableBytes());
 
         // 根据协议里的“长度字段”自动从字节流中切分出一帧（frame），每次 super.decode 返回的就是一帧完整的消息数据（ByteBuf）。
+        // LengthFieldBasedFrameDecoder 会自动处理半包和粘包问题：
+        // - 半包：数据不足时返回 null，等待更多数据
+        // - 粘包：数据多余时只处理一帧，剩余数据保留到下次处理
         ByteBuf frame = (ByteBuf) super.decode(ctx, in);
+        
+        // 关键检查：如果 super.decode 返回 null，说明数据不足以构成一个完整的帧
+        // 此时应该返回 null，让 Netty 框架等待更多数据到达
+        if (frame == null) {
+            log.debug("数据不足以构成完整帧，等待更多数据");
+            return null;
+        }
+        log.debug("成功分帧");
+        
         // 按帧读取数据
         return decodeFrame(frame);
     }
