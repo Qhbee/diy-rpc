@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.ToString;
 import org.marshive.rpc.compressor.Compressor;
 import org.marshive.rpc.compressor.impl.GzipCompressor;
+import org.marshive.rpc.compressor.impl.NoneCompressor;
 
 import java.util.Arrays;
 
@@ -15,7 +16,8 @@ import java.util.Arrays;
 @ToString
 @AllArgsConstructor
 public enum CompressionType {
-    GZIP((byte) 1, "gzip", GzipCompressor.class),
+    NONE((byte) 1, "none", NoneCompressor.class),
+    GZIP((byte) 2, "gzip", GzipCompressor.class),
     ;
 
     private final byte code;
