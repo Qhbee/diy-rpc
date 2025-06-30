@@ -1,0 +1,12 @@
+# SPI配置文件示例
+# 格式：服务名称=完全限定的类名
+# 支持注释行（以#开头）
+
+# JSON格式化器
+json=org.marshive.rpc.spi.SpiExample$JsonFormatter
+
+# XML格式化器  
+xml=org.marshive.rpc.spi.SpiExample$XmlFormatter
+
+# 文本格式化器
+text=org.marshive.rpc.spi.SpiExample$TextFormatter 
