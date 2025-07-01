@@ -24,6 +24,7 @@ import org.marshive.rpc.tracker.RpcFutureTracker;
 import org.marshive.rpc.transmission.RpcClient;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcDecoder;
 import org.marshive.rpc.transmission.netty.coder.NettyRpcEncoder;
+import org.marshive.rpc.util.ConfigUtil;
 
 import java.net.InetSocketAddress;
 import java.util.concurrent.CompletableFuture;
@@ -88,10 +89,13 @@ public class NettyRpcClient implements RpcClient {
 
         log.info("netty连接成功，开始rpc");
 
+        String serializationName = ConfigUtil.getRpcConfig().getSerialization();
+        String compressionName = ConfigUtil.getRpcConfig().getCompression();
+
         RpcMsg rpcMsg = RpcMsg.builder()
                 .version(VersionType.VERSION_1)
-                .serializationType(SerializationType.KRYO)
-                .compressionType(CompressionType.GZIP)
+                .serializationType(SerializationType.from(serializationName))
+                .compressionType(CompressionType.from(compressionName))
                 .msgType(MsgType.RPC_REQ)
                 .data(req)
                 .build();

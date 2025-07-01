@@ -15,6 +15,7 @@ import org.marshive.rpc.enums.SerializationType;
 import org.marshive.rpc.enums.VersionType;
 import org.marshive.rpc.exception.RpcException;
 import org.marshive.rpc.handler.RpcHandler;
+import org.marshive.rpc.util.ConfigUtil;
 
 /**
  * @author qhbee
@@ -52,10 +53,13 @@ public class NettyRpcServerHandler extends SimpleChannelInboundHandler<RpcMsg> {
                 throw new RpcException("服务端不支持接收的消息类型: " + rpcMsg.getMsgType());
         }
 
+        String serializationName = ConfigUtil.getRpcConfig().getSerialization();
+        String compressionName = ConfigUtil.getRpcConfig().getCompression();
+
         RpcMsg msg = RpcMsg.builder()
                 .version(VersionType.VERSION_1)
-                .serializationType(SerializationType.KRYO)
-                .compressionType(CompressionType.GZIP)
+                .serializationType(SerializationType.from(serializationName))
+                .compressionType(CompressionType.from(compressionName))
                 .msgType(msgType)
                 .data(data)
                 .build();

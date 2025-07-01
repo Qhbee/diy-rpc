@@ -14,6 +14,7 @@ import org.marshive.rpc.enums.SerializationType;
 import org.marshive.rpc.enums.VersionType;
 import org.marshive.rpc.exception.RpcException;
 import org.marshive.rpc.tracker.RpcFutureTracker;
+import org.marshive.rpc.util.ConfigUtil;
 
 /**
  * @author Qhbee
@@ -56,10 +57,13 @@ public class NettyRpcClientHandler extends SimpleChannelInboundHandler<RpcMsg> {
             return;
         }
 
+        String serializationName = ConfigUtil.getRpcConfig().getSerialization();
+        String compressionName = ConfigUtil.getRpcConfig().getCompression();
+
         RpcMsg rpcMsg = RpcMsg.builder()
                 .version(VersionType.VERSION_1)
-                .serializationType(SerializationType.KRYO)
-                .compressionType(CompressionType.GZIP)
+                .serializationType(SerializationType.from(serializationName))
+                .compressionType(CompressionType.from(compressionName))
                 .msgType(MsgType.HEARTBEAT_REQ)
                 .data(null)
                 .build();

@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.ToString;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * @author Qhbee
@@ -13,6 +14,7 @@ import java.util.Arrays;
 @ToString
 @AllArgsConstructor
 public enum CompressionType {
+    CUSTOM((byte) 0, "custom"),
     NONE((byte) 1, "none"),
     GZIP((byte) 2, "gzip"),
     ;
@@ -24,6 +26,13 @@ public enum CompressionType {
         return Arrays.stream(values())
                 .filter(o -> o.code == code)
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("RPC 压缩类型 code 异常：" + code));
+                .orElse(CUSTOM);
+    }
+
+    public static CompressionType from(String name) {
+        return Arrays.stream(values())
+                .filter(o -> Objects.equals(o.name, name))
+                .findFirst()
+                .orElse(CUSTOM);
     }
 }

@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.ToString;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * @author Qhbee
@@ -13,6 +14,7 @@ import java.util.Arrays;
 @ToString
 @AllArgsConstructor
 public enum SerializationType {
+    CUSTOM((byte) 0, "custom"),
     KRYO((byte) 1, "kryo"),
     HESSIAN((byte) 2, "hessian"),
     PROTOSTUFF((byte) 3, "protostuff"),
@@ -25,6 +27,13 @@ public enum SerializationType {
         return Arrays.stream(values())
                 .filter(o -> o.code == code)
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("RPC 序列化类型 code 异常：" + code));
+                .orElse(CUSTOM);
+    }
+
+    public static SerializationType from(String name) {
+        return Arrays.stream(values())
+                .filter(o -> Objects.equals(o.name, name))
+                .findFirst()
+                .orElse(CUSTOM);
     }
 }
