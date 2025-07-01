@@ -6,9 +6,10 @@ import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.exception.RpcException;
 import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.loadbalancer.LoadBalancer;
-import org.marshive.rpc.loadbalancer.impl.RandomLoadBalancer;
 import org.marshive.rpc.registry.ServiceDiscovery;
 import org.marshive.rpc.registry.zk.ServiceDiscoveryZkClient;
+import org.marshive.rpc.spi.ExtensionLoaderManager;
+import org.marshive.rpc.util.ConfigUtil;
 import org.marshive.rpc.util.IpPortUtil;
 
 import java.net.InetSocketAddress;
@@ -20,7 +21,12 @@ import java.util.List;
 @Slf4j
 public class ZkServiceDiscovery implements ServiceDiscovery {
     private final ServiceDiscoveryZkClient zkClient;
-    private final LoadBalancer loadBalancer;
+    private LoadBalancer loadBalancer;
+
+    private static LoadBalancer createLoadBalancerFromConfig() {
+        String loadBalanceName = ConfigUtil.getRpcConfig().getLoadBalance();
+        return ExtensionLoaderManager.getLoader(LoadBalancer.class).getInstance(loadBalanceName);
+    }
 
     // 注意不能删除，默认无参构造，供单例工厂通过反射使用
     public ZkServiceDiscovery() {
@@ -28,12 +34,18 @@ public class ZkServiceDiscovery implements ServiceDiscovery {
     }
 
     public ZkServiceDiscovery(ServiceDiscoveryZkClient zkClient) {
-        this(zkClient, SingletonFactory.getInstance(RandomLoadBalancer.class));
+        this(zkClient, createLoadBalancerFromConfig());
     }
 
     public ZkServiceDiscovery(ServiceDiscoveryZkClient zkClient, LoadBalancer loadBalancer) {
         this.zkClient = zkClient;
         this.loadBalancer = loadBalancer;
+    }
+
+    // TODO: 后续如果有热更新的需求，可能需要 ConfigWatcher 或 ConfigListener
+    public void refreshLoadBalancerFromConfig() {
+        String loadBalanceName = ConfigUtil.getRpcConfig().getLoadBalance();
+        loadBalancer = ExtensionLoaderManager.getLoader(LoadBalancer.class).getInstance(loadBalanceName);
     }
 
     @Override

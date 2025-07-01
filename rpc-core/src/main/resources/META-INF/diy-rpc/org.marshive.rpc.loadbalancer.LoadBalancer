@@ -1,0 +1,5 @@
+random=org.marshive.rpc.loadbalancer.impl.RandomLoadBalancer
+roundRobin=org.marshive.rpc.loadbalancer.impl.RoundRobinLoadBalancer
+weightedRandom=org.marshive.rpc.loadbalancer.impl.WeightedRandomLoadBalancer
+weightedRoundRobin=org.marshive.rpc.loadbalancer.impl.WeightedRoundRobinLoadBalancer
+consistentHash=org.marshive.rpc.loadbalancer.impl.ConsistentHashLoadBalancer 

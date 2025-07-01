@@ -14,11 +14,10 @@ import lombok.NoArgsConstructor;
 public class RpcConfig {
     private String serialization = "kryo";
     private String compression = "gzip";
+    private String loadBalance = "roundRobin";
 
     // TODO: 后续可以完善的功能
     /*
-    private String loadBalance = "roundRobin";
-
     private RegistryConfig registry;
 
     private String protocol = "netty";
