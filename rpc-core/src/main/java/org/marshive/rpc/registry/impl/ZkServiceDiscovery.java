@@ -60,6 +60,7 @@ public class ZkServiceDiscovery implements ServiceDiscovery {
             throw new RpcException("rpcReq 里的该服务目前不存在, rpcServiceName: " + rpcServiceName);
         }
         // 负载均衡算法
+        // TODO: 目前无法应用需要参数的负载均衡算法
         String endpoint = loadBalancer.select(children);
         log.info("服务发现，选择服务地址，rpcServiceName: {}, endpoint: {}", rpcServiceName, endpoint);
 
