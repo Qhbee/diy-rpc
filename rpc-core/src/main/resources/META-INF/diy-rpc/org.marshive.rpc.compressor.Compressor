@@ -1,2 +1,6 @@
 none=org.marshive.rpc.compressor.impl.NoneCompressor
-gzip=org.marshive.rpc.compressor.impl.GzipCompressor 
+gzip=org.marshive.rpc.compressor.impl.GzipCompressor
+snappy=org.marshive.rpc.compressor.impl.SnappyCompressor
+lz4=org.marshive.rpc.compressor.impl.Lz4Compressor
+brotli=org.marshive.rpc.compressor.impl.BrotliCompressor
+rle=org.marshive.rpc.compressor.impl.RleCompressor 

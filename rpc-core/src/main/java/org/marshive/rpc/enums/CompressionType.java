@@ -17,6 +17,10 @@ public enum CompressionType {
     CUSTOM((byte) 0, "custom"),
     NONE((byte) 1, "none"),
     GZIP((byte) 2, "gzip"),
+    SNAPPY((byte) 3, "snappy"),
+    LZ4((byte) 4, "lz4"),
+    BROTLI((byte) 5, "brotli"),
+    RLE((byte) 6, "rle"),
     ;
 
     private final byte code;
