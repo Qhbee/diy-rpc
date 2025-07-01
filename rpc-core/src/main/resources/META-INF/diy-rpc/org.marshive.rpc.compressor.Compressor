@@ -1,0 +1,2 @@
+none=org.marshive.rpc.compressor.impl.NoneCompressor
+gzip=org.marshive.rpc.compressor.impl.GzipCompressor 

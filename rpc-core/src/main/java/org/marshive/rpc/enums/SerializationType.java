@@ -3,10 +3,6 @@ package org.marshive.rpc.enums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.ToString;
-import org.marshive.rpc.serializer.Serializer;
-import org.marshive.rpc.serializer.impl.HessianSerializer;
-import org.marshive.rpc.serializer.impl.KryoSerializer;
-import org.marshive.rpc.serializer.impl.ProtostuffSerializer;
 
 import java.util.Arrays;
 
@@ -17,14 +13,13 @@ import java.util.Arrays;
 @ToString
 @AllArgsConstructor
 public enum SerializationType {
-    KRYO((byte) 1, "kryo", KryoSerializer.class),
-    HESSIAN((byte) 2, "hessian", HessianSerializer.class),
-    PROTOSTUFF((byte) 3, "protostuff", ProtostuffSerializer.class),
+    KRYO((byte) 1, "kryo"),
+    HESSIAN((byte) 2, "hessian"),
+    PROTOSTUFF((byte) 3, "protostuff"),
     ;
 
     private final byte code;
-    private final String description;
-    private final Class<? extends Serializer> clazz;
+    private final String name;
 
     public static SerializationType from(byte code) {
         return Arrays.stream(values())

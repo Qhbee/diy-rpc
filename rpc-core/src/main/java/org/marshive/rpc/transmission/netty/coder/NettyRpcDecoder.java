@@ -15,8 +15,8 @@ import org.marshive.rpc.enums.MsgType;
 import org.marshive.rpc.enums.SerializationType;
 import org.marshive.rpc.enums.VersionType;
 import org.marshive.rpc.exception.RpcException;
-import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.serializer.Serializer;
+import org.marshive.rpc.spi.ExtensionLoaderManager;
 
 /**
  * RPC 解码器，负责协议解析（包含分帧），从二进制字节流得到一帧一帧的数据，解决 TCP 粘包、半包问题。
@@ -106,13 +106,15 @@ public class NettyRpcDecoder extends LengthFieldBasedFrameDecoder {
         MsgType msgType = MsgType.from(msgTypeCode);
         Class<?> targetClazz = checkMsgTypeAndGetTargetClazz(msgType);
 
-        byte serializerTypeCode = frame.readByte();
-        SerializationType serializationType = SerializationType.from(serializerTypeCode);
-        Serializer serializer = SingletonFactory.getInstance(serializationType.getClazz());
+        byte serializationTypeCode = frame.readByte();
+        SerializationType serializationType = SerializationType.from(serializationTypeCode);
+        String serializationName = serializationType.getName();
+        Serializer serializer = ExtensionLoaderManager.getLoader(Serializer.class).getInstance(serializationName);
 
-        byte compressTypeCode = frame.readByte();
-        CompressionType compressionType = CompressionType.from(compressTypeCode);
-        Compressor compressor = SingletonFactory.getInstance(compressionType.getClazz());
+        byte compressionTypeCode = frame.readByte();
+        CompressionType compressionType = CompressionType.from(compressionTypeCode);
+        String compressionName = compressionType.getName();
+        Compressor compressor = ExtensionLoaderManager.getLoader(Compressor.class).getInstance(compressionName);
 
         int msgId = frame.readInt();
 

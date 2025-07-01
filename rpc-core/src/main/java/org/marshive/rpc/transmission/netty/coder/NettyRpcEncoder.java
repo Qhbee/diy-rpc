@@ -7,8 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.compressor.Compressor;
 import org.marshive.rpc.constant.RpcConstant;
 import org.marshive.rpc.dto.RpcMsg;
-import org.marshive.rpc.factory.SingletonFactory;
 import org.marshive.rpc.serializer.Serializer;
+import org.marshive.rpc.spi.ExtensionLoaderManager;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -78,13 +78,13 @@ public class NettyRpcEncoder extends MessageToByteEncoder<RpcMsg> {
 
     private byte[] data2Bytes(RpcMsg rpcMsg) {
         // 序列化
-        Class<? extends Serializer> serializerClazz = rpcMsg.getSerializationType().getClazz();
-        Serializer serializer = SingletonFactory.getInstance(serializerClazz);
+        String serializationName = rpcMsg.getSerializationType().getName();
+        Serializer serializer = ExtensionLoaderManager.getLoader(Serializer.class).getInstance(serializationName);
         byte[] serializedData = serializer.serialize(rpcMsg.getData());
 
         // 压缩
-        Class<? extends Compressor> compressorClazz = rpcMsg.getCompressionType().getClazz();
-        Compressor compressor = SingletonFactory.getInstance(compressorClazz);
+        String compressionName = rpcMsg.getCompressionType().getName();
+        Compressor compressor = ExtensionLoaderManager.getLoader(Compressor.class).getInstance(compressionName);
         return compressor.compress(serializedData);
     }
 }

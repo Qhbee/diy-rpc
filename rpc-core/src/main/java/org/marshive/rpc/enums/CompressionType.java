@@ -3,9 +3,6 @@ package org.marshive.rpc.enums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.ToString;
-import org.marshive.rpc.compressor.Compressor;
-import org.marshive.rpc.compressor.impl.GzipCompressor;
-import org.marshive.rpc.compressor.impl.NoneCompressor;
 
 import java.util.Arrays;
 
@@ -16,13 +13,12 @@ import java.util.Arrays;
 @ToString
 @AllArgsConstructor
 public enum CompressionType {
-    NONE((byte) 1, "none", NoneCompressor.class),
-    GZIP((byte) 2, "gzip", GzipCompressor.class),
+    NONE((byte) 1, "none"),
+    GZIP((byte) 2, "gzip"),
     ;
 
     private final byte code;
-    private final String description;
-    private final Class<? extends Compressor> clazz;
+    private final String name;
 
     public static CompressionType from(byte code) {
         return Arrays.stream(values())
