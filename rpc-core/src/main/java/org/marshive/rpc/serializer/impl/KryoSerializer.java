@@ -10,16 +10,46 @@ import org.marshive.rpc.serializer.Serializer;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 
 /**
+ * Kryo类型注册机制说明：
+ * 1. String、Integer、Long、Object等基础类型是"强内置"注册，类型ID为负数，无需手动注册，序列化时永远不会写全类名。
+ * 2. 原生数组类型（如int[]、byte[]、Object[]等）、集合类（如ArrayList、HashMap、HashSet）Kryo有内置序列化器，但类型ID不是强内置，
+ *    如果不手动注册，序列化时会写一次全类名，后续用引用ID。手动注册后会分配短ID，体积明显变小。
+ * 3. 建议：所有原生数组、集合类、POJO、DTO、包装类都手动注册，基础类型不用注册。
+ * 4. 注册顺序决定类型ID，分布式环境建议手动指定ID，保证兼容性。
+ * 5. 如需极致性能，建议在启动时注册所有自定义类型。
+ * 6. 【注意】Class.class 和 Class[].class 注册对体积无影响，无需注册。因为Kryo序列化Class对象时总是写类名字符串，注册与否都不会用短ID，详见ClassSerializer实现。
+ * 
  * @author Qhbee
  */
 @Slf4j
 public class KryoSerializer implements Serializer {
     private static final ThreadLocal<Kryo> KRYO_THREAD_LOCAL = ThreadLocal.withInitial(() -> {
         Kryo kryo = new Kryo();
+        // 默认情况下，Kryo 会为每个注册的类型分配一个自增的ID（从0开始），也可以手动指定ID
         kryo.register(RpcReq.class);
         kryo.register(RpcResp.class);
+        // 无需注册，见上文注释
+        // kryo.register(Class.class);
+        // 注册常用原生数组类型
+        kryo.register(int[].class);
+        kryo.register(long[].class);
+        kryo.register(byte[].class);
+        kryo.register(char[].class);
+        kryo.register(float[].class);
+        kryo.register(double[].class);
+        kryo.register(boolean[].class);
+        kryo.register(Object[].class);
+        // 无需注册，见上文注释
+        // kryo.register(Class[].class);
+        // 注册常用集合类
+        kryo.register(ArrayList.class);
+        kryo.register(HashMap.class);
+        kryo.register(HashSet.class);
 
         return kryo;
     });
