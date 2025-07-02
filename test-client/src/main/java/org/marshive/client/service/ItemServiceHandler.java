@@ -9,6 +9,7 @@ import org.marshive.rpc.util.ProxyUtil;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 商品服务处理器
@@ -24,7 +25,8 @@ public class ItemServiceHandler {
         ItemService itemService = ProxyUtil.getProxy(ItemService.class);
         
         while (true) {
-            System.out.println("\n商品服务: 1-查单个 2-查多个 3-按名称查 4-条件查 5-新增 6-修改 7-删除 8-异步查多个 0-返回 -1-退出");
+            System.out.println("\n商品服务: 1-查单个 2-查多个 3-按名称查 4-条件查 5-新增 6-修改 7-删除");
+            System.out.println("\t\t 8-异步查多个 9-异步提醒库存 10-异步举报商品 0-返回 -1-退出");
             int op = ClientUtils.nextInt();
             
             if (ClientUtils.shouldReturn(op)) {
@@ -58,6 +60,12 @@ public class ItemServiceHandler {
                     break;
                 case 8:
                     handleGetItemsByIdsAsync(itemService);
+                    break;
+                case 9:
+                    handleNotifyStockShortage(itemService);
+                    break;
+                case 10:
+                    handleReportItemIssue(itemService);
                     break;
                 default:
                     System.out.println("无效操作");
@@ -256,7 +264,7 @@ public class ItemServiceHandler {
             System.out.println("异步查询已提交，等待结果...");
             
             // 等待结果，设置5秒超时
-            List<Item> items = future.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            List<Item> items = future.get(5, TimeUnit.SECONDS);
             
             long endTime = System.currentTimeMillis();
             System.out.println("异步查询完成，耗时: " + (endTime - startTime) + "ms");
@@ -266,6 +274,54 @@ public class ItemServiceHandler {
             System.out.println("异步查询超时（5秒）");
         } catch (Exception e) {
             System.out.println("异步查询失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 处理提醒库存不足（异步）
+     */
+    private static void handleNotifyStockShortage(ItemService itemService) {
+        System.out.println("请输入商品id，0返回，-1退出:");
+        long id = ClientUtils.nextLong();
+        if (ClientUtils.shouldReturn((int) id)) { return; }
+        if (ClientUtils.shouldExit((int) id)) { return; }
+
+        System.out.println("开始提醒库存不足（异步）...");
+
+        // 调用异步方法
+        itemService.notifyStockShortage(id);
+
+        System.out.println("异步提醒库存不足已提交...");
+    }
+
+    /**
+     * 处理举报商品问题（异步）
+     */
+    private static void handleReportItemIssue(ItemService itemService) {
+        System.out.println("请输入商品id，0返回，-1退出:");
+        long id = ClientUtils.nextLong();
+        if (ClientUtils.shouldReturn((int) id)) { return; }
+        if (ClientUtils.shouldExit((int) id)) { return; }
+
+        System.out.println("开始举报商品问题（异步）...");
+        long startTime = System.currentTimeMillis();
+
+        try {
+            // 调用异步方法
+            Future<Void> future = itemService.reportItemIssue(id);
+
+            System.out.println("异步举报商品问题已提交，等待结果...");
+
+            // 等待结果，设置5秒超时
+            Void unused = future.get(5, TimeUnit.SECONDS);
+
+            long endTime = System.currentTimeMillis();
+            System.out.println("异步举报完成，耗时: " + (endTime - startTime) + "ms");
+
+        } catch (java.util.concurrent.TimeoutException e) {
+            System.out.println("异步举报超时（5秒）");
+        } catch (Exception e) {
+            System.out.println("异步举报失败: " + e.getMessage());
         }
     }
 } 

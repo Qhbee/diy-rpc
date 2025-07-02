@@ -74,4 +74,15 @@ public class ItemServiceImpl implements ItemService {
     public boolean deleteItem(Long id) {
         return ItemData.remove(id) != null;
     }
+
+    @Override
+    public void notifyStockShortage(Long id) {
+        System.out.println("提醒库存不足，请及时处理，商品 ID：" + id + "商品名称：" + ItemData.get(id).getName());
+    }
+
+    @Override
+    public Future<Void> reportItemIssue(Long id) {
+        System.out.println("有举报商品问题，商品 ID：" + id + "商品名称：" + ItemData.get(id).getName());
+        return CompletableFuture.completedFuture(null);
+    }
 } 

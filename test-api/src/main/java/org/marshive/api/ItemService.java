@@ -31,4 +31,10 @@ public interface ItemService {
     boolean updateItem(Item item);
 
     boolean deleteItem(Long id);
-} 
+
+    @Async(executor = "item-pool", exceptionHandler = ItemServiceAsyncUncaughtExceptionHandler.class)
+    void notifyStockShortage(Long id);
+
+    @Async(executor = "item-pool")
+    Future<Void> reportItemIssue(Long id);
+}
