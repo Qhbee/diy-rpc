@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.marshive.rpc.annotation.Async;
 import org.marshive.rpc.annotation.Breaker;
 import org.marshive.rpc.annotation.Retry;
+import org.marshive.rpc.async.AsyncUncaughtExceptionHandler;
 import org.marshive.rpc.breaker.CircuitBreaker;
 import org.marshive.rpc.breaker.CircuitBreakerManager;
 import org.marshive.rpc.dto.RpcReq;
@@ -100,7 +101,7 @@ public class ServiceProxy<IF> implements InvocationHandler {
             return doInvokeWithAsync(method, args);
         } catch (Exception e) {
             // 暂时不希望终止 main 线程
-            System.out.println("RPC出现未知严重异常：" + e.getMessage());
+            log.error("RPC出现未知严重异常：{}", e.getMessage());
             return null;
         }
     }
@@ -125,6 +126,8 @@ public class ServiceProxy<IF> implements InvocationHandler {
             // void方法，给出建议但不抛异常
             log.warn("方法 [{}] 返回 void 类型，建议改为 Future<Void> 以获得更好的异步体验", method.getName());
         } else if (!Future.class.isAssignableFrom(returnType)) {
+            // isAssignableFrom：是 类级别的比较，用于判断两个类的继承 / 实现关系。
+            // instanceof：是 对象级别的比较，用于判断对象是否是某个类的实例。
             throw new IllegalStateException("加了 @Async 的方法必须返回 Future 类型，当前返回类型: " + returnType.getSimpleName() + "。建议改为 Future 类型");
         }
 
@@ -151,8 +154,13 @@ public class ServiceProxy<IF> implements InvocationHandler {
         return executor.submit(() -> {
             try {
                 if (returnType == void.class) {
-                    // void 方法，包装为 Future<Void>
-                    doInvokeWithBreaker(method, args);
+                    // void 方法，会被自动包装为 Future<Void>
+                    try {
+                        doInvokeWithBreaker(method, args);
+                    } catch (Exception e) {
+                        // 获取@Async参数里的异常处理器，并处理异常
+                        getAsyncUncaughtExceptionHandler(async).handleException(method, args, e);
+                    }
                     // Future<Void> 的预期值
                     return null;
                 } else {
@@ -176,6 +184,22 @@ public class ServiceProxy<IF> implements InvocationHandler {
                 throw new RuntimeException(e);
             }
         });
+    }
+
+    /**
+     * 获取void异步方法的未捕获异常处理器
+     */
+    private AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler(Async async) {
+        Class<? extends AsyncUncaughtExceptionHandler> handlerClass = async.exceptionHandler();
+        if (handlerClass == AsyncUncaughtExceptionHandler.class) {
+            return AsyncUncaughtExceptionHandler.DEFAULT;
+        }
+        try {
+            return handlerClass.getDeclaredConstructor().newInstance();
+        } catch (Exception e) {
+            log.warn("创建AsyncUncaughtExceptionHandler失败，使用默认处理器: {}", handlerClass.getName(), e);
+            return AsyncUncaughtExceptionHandler.DEFAULT;
+        }
     }
 
     /**
