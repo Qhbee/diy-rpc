@@ -67,8 +67,8 @@ public class NettyRpcClient implements RpcClient {
                 .handler(new ChannelInitializer<SocketChannel>() {
                     @Override
                     protected void initChannel(SocketChannel channel) throws Exception {
-                        // 客户端 5 秒不写数据触发“写空闲”事件
-                        channel.pipeline().addLast(new IdleStateHandler(0, 5, 0, TimeUnit.SECONDS));
+                        // 客户端 30 秒不写数据触发“写空闲”事件
+                        channel.pipeline().addLast(new IdleStateHandler(0, 30, 0, TimeUnit.SECONDS));
                         channel.pipeline().addLast(new NettyRpcDecoder());
                         channel.pipeline().addLast(new NettyRpcEncoder());
                         channel.pipeline().addLast(new NettyRpcClientHandler(rpcFutureTracker));

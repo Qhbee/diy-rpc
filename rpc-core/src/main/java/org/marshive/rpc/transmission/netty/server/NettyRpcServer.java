@@ -76,8 +76,8 @@ public class NettyRpcServer implements RpcServer {
                     .childHandler(new ChannelInitializer<SocketChannel>() {
                         @Override
                         protected void initChannel(SocketChannel channel) throws Exception {
-                            // 服务端 30 秒不读数据触发“读空闲”事件
-                            channel.pipeline().addLast(new IdleStateHandler(30, 0, 0, TimeUnit.SECONDS));
+                            // 服务端 120 秒不读数据触发“读空闲”事件
+                            channel.pipeline().addLast(new IdleStateHandler(120, 0, 0, TimeUnit.SECONDS));
                             channel.pipeline().addLast(new NettyRpcDecoder());
                             channel.pipeline().addLast(new NettyRpcEncoder());
                             // Netty 的 Handler 默认是每个 Channel 一个实例，除非提前 new 一次并复用，或者加 @ChannelHandler.Sharable 注解。
