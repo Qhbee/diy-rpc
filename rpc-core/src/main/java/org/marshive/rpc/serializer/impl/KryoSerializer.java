@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Kryo类型注册机制说明：
@@ -50,6 +51,23 @@ public class KryoSerializer implements Serializer {
         kryo.register(ArrayList.class);
         kryo.register(HashMap.class);
         kryo.register(HashSet.class);
+        // 注册CompletableFuture的自定义序列化器
+        kryo.register(CompletableFuture.class, new com.esotericsoftware.kryo.Serializer<CompletableFuture<?>>() {
+            @Override
+            public void write(Kryo kryo, Output output, CompletableFuture<?> object) {
+                try {
+                    Object value = object.get(); // 只支持已完成的Future
+                    kryo.writeClassAndObject(output, value);
+                } catch (Exception e) {
+                    throw new RuntimeException("序列化CompletableFuture失败", e);
+                }
+            }
+            @Override
+            public CompletableFuture<?> read(Kryo kryo, Input input, Class<CompletableFuture<?>> type) {
+                Object value = kryo.readClassAndObject(input);
+                return CompletableFuture.completedFuture(value);
+            }
+        });
 
         return kryo;
     });
