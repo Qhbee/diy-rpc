@@ -31,6 +31,11 @@ import java.util.concurrent.CompletableFuture;
 public class KryoSerializer implements Serializer {
     private static final ThreadLocal<Kryo> KRYO_THREAD_LOCAL = ThreadLocal.withInitial(() -> {
         Kryo kryo = new Kryo();
+        register(kryo);
+        return kryo;
+    });
+
+    private static void register(Kryo kryo) {
         // 默认情况下，Kryo 会为每个注册的类型分配一个自增的ID（从0开始），也可以手动指定ID
         kryo.register(RpcReq.class);
         kryo.register(RpcResp.class);
@@ -68,16 +73,14 @@ public class KryoSerializer implements Serializer {
                 return CompletableFuture.completedFuture(value);
             }
         });
-
-        return kryo;
-    });
+    }
 
     @Override
     public byte[] serialize(Object obj) {
+        Kryo kryo = KRYO_THREAD_LOCAL.get();
         try (ByteArrayOutputStream oos = new ByteArrayOutputStream();
              Output output = new Output(oos)) {
 
-            Kryo kryo = KRYO_THREAD_LOCAL.get();
             kryo.writeObject(output, obj);
             output.flush();
 
@@ -86,22 +89,24 @@ public class KryoSerializer implements Serializer {
             log.error("kryo序列化失败", e);
             throw new RuntimeException(e);
         } finally {
-            KRYO_THREAD_LOCAL.remove();
+            // 防止对象图污染
+            kryo.reset();
         }
     }
 
     @Override
     public <T> T deserialize(byte[] bytes, Class<T> clazz) {
+        Kryo kryo = KRYO_THREAD_LOCAL.get();
         try (ByteArrayInputStream is = new ByteArrayInputStream(bytes);
              Input input = new Input(is)) {
 
-            Kryo kryo = KRYO_THREAD_LOCAL.get();
             return kryo.readObject(input, clazz);
         } catch (Exception e) {
             log.error("kryo反序列化失败", e);
             throw new RuntimeException(e);
         } finally {
-            KRYO_THREAD_LOCAL.remove();
+            // 防止对象图污染
+            kryo.reset();
         }
     }
 }
